@@ -1,0 +1,12 @@
+{
+  "name": "mar-indexar",
+  "private": true,
+  "description": "Procesa en segundo plano las fotos nuevas: caras, dorsales y colores de tabla",
+  "type": "module",
+  "scripts": { "start": "node indexar.mjs" },
+  "dependencies": {
+    "@tensorflow/tfjs-node": "4.22.0",
+    "@vladmandic/face-api": "1.7.15",
+    "tesseract.js": "5.1.1"
+  }
+}

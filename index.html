@@ -123,6 +123,8 @@ body.home footer a{color:var(--brand-ink)}
 .h-more{margin-top:40px}
 .h-more .chip{background:transparent;color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-ink) 25%,transparent)}
 .h-more .chip.on{background:var(--brand-ink);color:var(--brand)}
+.h-q{flex:1 1 240px;max-width:380px;background:color-mix(in srgb,var(--brand-ink) 8%,var(--brand));color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-ink) 25%,transparent)}
+.h-q::placeholder{color:color-mix(in srgb,var(--brand-ink) 55%,transparent)}
 .h-more .ev{background:color-mix(in srgb,var(--brand-ink) 7%,var(--brand));color:var(--brand-ink);box-shadow:none;border-radius:4px}
 .h-more .muted{color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
 .h-dates .cal-it{background:color-mix(in srgb,var(--brand-ink) 7%,var(--brand));box-shadow:none;color:var(--brand-ink)}
@@ -476,6 +478,8 @@ const MODULES = [
 ];
 const mod = k => (k === 'passes' ? SET.mod_passes !== false && SET.mod_calendar !== false : SET['mod_' + k] !== false);
 const todayISO = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD en hora local
+// Para buscar sin importar mayúsculas ni acentos: "Rosário" encuentra "rosario"
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /* ---------- Pase de fechas ----------
    Precio de cada fecha en el pase: el del evento o, si está vacío, el de Ajustes.
@@ -802,7 +806,7 @@ const liveApi = {
     const [p] = await sb.q('photos', { method: 'POST', body: JSON.stringify({
       id, event_id: eid, thumb_path: base + '_t.jpg', preview_path: base + '_p.jpg', original_path: `${base}.${ext}`,
       file_name: file.name, bibs: [...new Set([...meta.bibs, ...(v.bibs || [])])], tag: meta.tag || null, sort: meta.sort, taken_at: new Date(file.lastModified).toISOString(),
-      colors: v.colors || [], bibs_indexed: !!v.bibs
+      colors: v.colors || [], colors_indexed: true, bibs_indexed: !!v.bibs
     }) });
     if (v.faces) await this.saveFaces(p, v.faces);
     return p;
@@ -1092,7 +1096,7 @@ function renderChrome() {
 /* =====================================================================
    VISTAS PÚBLICAS
    ===================================================================== */
-let homeFilter = 'todos';
+let homeFilter = 'todos', homeQ = '';
 async function viewHome() {
   const evs = await api.events();
   const app = $('#app');
@@ -1108,7 +1112,6 @@ async function viewHome() {
   const pfAll = await api.portfolio().catch(() => []);
   const portfolio = pfAll.length ? pfAll.filter(it => it.featured).slice(0, 12) : (SET.portfolio || []).filter(Boolean).map(u => ({ kind: 'foto', image_url: u }));
   const scrollTo = id => `onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView({behavior:'smooth'})"`;
-  const more = past.slice(1).filter(e => homeFilter === 'todos' || e.kind === homeFilter);
   document.body.classList.add('home');
   app.innerHTML = `
   <section class="h-hero">
@@ -1130,7 +1133,7 @@ async function viewHome() {
     <form id="fnd">
       <div class="ttl">Encontrá<br>tus fotos</div>
       ${past.length ? `
-      <label>Competencia o evento<select id="fEv">${past.map(e => `<option value="${e.id}">${esc(e.title)}${e.date ? ' · ' + esc(fmtDate(e.date)) : ''}</option>`).join('')}</select></label>
+      <label>Competencia o evento<select id="fEv">${past.map(e => `<option value="${e.id}">${esc(e.title)}${e.location ? ' · ' + esc(e.location) : ''}${e.date ? ' · ' + esc(fmtDate(e.date)) : ''}</option>`).join('')}</select></label>
       <label>Número de dorsal<input type="text" id="fBib" inputmode="numeric" placeholder="Ej: 91" autocomplete="off"></label>
       <button class="btn lg">Buscar</button>
       ${mod('selfie') ? '<button type="button" class="btn out lg" id="fSelf">Buscar con selfies</button>' : ''}
@@ -1154,12 +1157,11 @@ async function viewHome() {
       </div>
     </a>
     ${past.length > 1 ? `<div class="h-more">
-      <div class="chips">${[['todos', 'Todas'], ['competencia', 'Competencias'], ['evento', 'Eventos']].map(([k, l]) => `<button class="chip ${homeFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      ${more.length ? `<div class="events">${more.map(e => `
-        <a class="ev" href="#/evento/${e.id}">
-          <div class="cov" style="background-image:url('${api.cover(e)}')"><span class="kind">${e.kind === 'competencia' ? 'Competencia' : 'Evento'}</span></div>
-          <div class="bd"><h3>${esc(e.title)}</h3><div class="muted small">${esc(fmtDate(e.date))}${e.location ? ' · ' + esc(e.location) : ''}</div></div>
-        </a>`).join('')}</div>` : '<p class="muted">No hay más galerías de este tipo.</p>'}
+      <div class="row" style="margin-bottom:14px;gap:10px 14px">
+        <div class="chips" style="margin:0">${[['todos', 'Todas'], ['competencia', 'Competencias'], ['evento', 'Eventos']].map(([k, l]) => `<button class="chip ${homeFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+        ${past.length > 4 ? `<input type="search" id="hQ" class="h-q" placeholder="Buscar por evento o ciudad" value="${esc(homeQ)}" aria-label="Buscar galerías por evento o ciudad">` : ''}
+      </div>
+      <div id="hEvs"></div>
     </div>` : ''}
   </div></section>` : ''}
 
@@ -1214,6 +1216,19 @@ async function viewHome() {
       </div>
     </div>
   </div></section>` : ''}`;
+  // Galerías anteriores: con búsqueda se busca en todas (incluida la última)
+  const drawMore = () => {
+    const box = $('#hEvs'); if (!box) return;
+    const q = norm(homeQ);
+    const list = (q ? past : past.slice(1)).filter(e => (homeFilter === 'todos' || e.kind === homeFilter) && (!q || norm(`${e.title} ${e.location || ''}`).includes(q)));
+    box.innerHTML = list.length ? `<div class="events">${list.map(e => `
+      <a class="ev" href="#/evento/${e.id}">
+        <div class="cov" style="background-image:url('${api.cover(e)}')"><span class="kind">${e.kind === 'competencia' ? 'Competencia' : 'Evento'}</span></div>
+        <div class="bd"><h3>${esc(e.title)}</h3><div class="muted small">${esc(fmtDate(e.date))}${e.location ? ' · ' + esc(e.location) : ''}</div></div>
+      </a>`).join('')}</div>` : `<p class="muted">${q ? `No encontramos galerías con "${esc(homeQ)}". Probá con otra palabra o con la ciudad.` : 'No hay más galerías de este tipo.'}</p>`;
+  };
+  drawMore();
+  const hq = $('#hQ'); if (hq) hq.oninput = () => { homeQ = hq.value; drawMore(); };
   $$('.chip', app).forEach(b => b.onclick = () => { homeFilter = b.dataset.f; viewHome(); });
   if ($('#hPf')) wirePfTiles($('#hPf'), portfolio);
   const f = $('#fnd');
@@ -1886,7 +1901,7 @@ async function viewLive() {
 /* =====================================================================
    PANEL DEL FOTÓGRAFO
    ===================================================================== */
-let adminTab = 'pedidos', orderFilter = 'pendiente', adminSeq = 0, adminDone = 0;
+let adminTab = 'pedidos', orderFilter = 'pendiente', adminSeq = 0, adminDone = 0, adminEvQ = '';
 async function viewAdmin(sub) {
   const app = $('#app');
   if (!api.authed()) {
@@ -2024,13 +2039,30 @@ function readEventForm(f, base = {}) {
 async function adminEvents(pane) {
   const evs = await api.events();
   if (!pane.isConnected) return;
+  const vis = evs.filter(e => e.published).length;
   pane.innerHTML = `<details ${evs.length ? '' : 'open'}><summary class="btn accent" style="margin-bottom:12px;list-style:none">+ Nuevo evento</summary>${eventForm()}</details>
-    <div class="card">${evs.length ? evs.map(e => `
-      <div class="order" style="grid-template-columns:auto 1fr auto;align-items:center">
+    <div class="card">
+      ${evs.length ? `<div class="row" style="margin-bottom:6px"><input type="search" id="aevQ" placeholder="Buscar por nombre o ciudad" style="flex:1 1 240px" value="${esc(adminEvQ)}">
+        <span class="small muted">${vis} visibles · ${evs.length - vis} ocultos</span></div>
+        <p class="small muted" style="margin:0 0 4px">Los ocultos no aparecen en la web ni en el buscador, pero no se borra nada: los podés volver a mostrar cuando quieras.</p>` : ''}
+      <div id="aevL"></div></div>`;
+  const list = () => {
+    const q = norm(adminEvQ), sel = evs.filter(e => !q || norm(`${e.title} ${e.location || ''}`).includes(q));
+    $('#aevL').innerHTML = evs.length ? (sel.map(e => `
+      <div class="order" style="grid-template-columns:auto 1fr auto;align-items:center" data-id="${e.id}">
         <div style="width:72px;height:48px;border-radius:6px;background:#dde3e9 center/cover url('${api.cover(e)}')"></div>
-        <div><b>${esc(e.title)}</b><div class="small muted">${esc(fmtDate(e.date))} · ${e.kind} · ${e.published ? '<span style="color:var(--ok)">Publicado</span>' : 'Borrador'}${e.date && e.date >= todayISO() ? ' · Próxima' : ''}</div></div>
-        <a class="btn sm" href="#/admin/evento/${e.id}">Gestionar</a>
-      </div>`).join('') : '<div class="empty">Creá tu primer evento.</div>'}</div>`;
+        <div style="min-width:0"><b>${esc(e.title)}</b><div class="small muted">${esc(fmtDate(e.date))}${e.location ? ' · ' + esc(e.location) : ''} · ${e.kind} · ${e.published ? '<span style="color:var(--ok);font-weight:650">Visible</span>' : '<span style="font-weight:650">Oculto</span>'}${e.date && e.date >= todayISO() ? ' · Próxima' : ''}</div></div>
+        <div class="row" style="gap:6px"><button class="btn sm ghost" data-pub>${e.published ? '🙈 Ocultar' : '👁 Mostrar'}</button><a class="btn sm" href="#/admin/evento/${e.id}">Gestionar</a></div>
+      </div>`).join('') || '<div class="empty">No hay eventos con esa búsqueda.</div>') : '<div class="empty">Creá tu primer evento.</div>';
+    $$('[data-pub]', pane).forEach(b => b.onclick = async () => {
+      const e = evs.find(x => x.id === b.closest('[data-id]').dataset.id);
+      b.disabled = true;
+      try { await api.saveEvent({ id: e.id, published: !e.published }); e.published = !e.published; delete evCache[e.id]; toast(e.published ? 'Ahora se ve en la web' : 'Oculto: ya no se ve en la web'); adminEvents(pane); }
+      catch (ex) { toast(ex.message); b.disabled = false; }
+    });
+  };
+  list();
+  const aq = $('#aevQ'); if (aq) aq.oninput = () => { adminEvQ = aq.value; list(); };
   wireEventPrices($('#evf'));
   $('#evf').onsubmit = async ev => {
     ev.preventDefault(); const n = await api.saveEvent(readEventForm(ev.target));
@@ -2053,9 +2085,12 @@ async function adminEvent(id) {
         <label class="f"><span>Momento / etiqueta para esta tanda</span><input type="text" id="upTag" placeholder="Largada, Boya 1, Llegada, Podio…"></label>
         <label class="f"><span>Dorsal para esta tanda (opcional)</span><input type="text" id="upBib" placeholder="Ej: 117"></label>
       </div>
-      <label class="switch small"><input type="checkbox" id="upFace" checked> Detectar caras para la búsqueda por selfie</label>
-      <label class="switch small"><input type="checkbox" id="upTiles" ${ev.kind !== 'evento' ? 'checked' : ''}> Buscar también caras chicas/lejanas (más preciso, ~3× más lento)</label>
-      <label class="switch small"><input type="checkbox" id="upBibs" ${ev.kind !== 'evento' ? 'checked' : ''}> Leer dorsales automáticamente (números en brazos, pecheras o tablas)</label>
+      <div class="pay small" style="margin:0 0 12px">⚙️ <b>Las caras, los dorsales y los colores se procesan solos en segundo plano</b> (cada 15 minutos aprox.). Podés subir y cerrar: en un rato la búsqueda por selfie y por dorsal ya funciona.</div>
+      <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;font-weight:650">Procesar ahora en esta compu (más lento)</summary>
+        <label class="switch small" style="margin-top:8px"><input type="checkbox" id="upFace"> Detectar caras al subir</label>
+        <label class="switch small"><input type="checkbox" id="upTiles" ${ev.kind !== 'evento' ? 'checked' : ''}> Buscar también caras chicas/lejanas (~3× más lento)</label>
+        <label class="switch small"><input type="checkbox" id="upBibs"> Leer dorsales al subir (números impresos en pecheras o calcos)</label>
+      </details>
       <label class="btn accent" style="cursor:pointer">📤 Elegir fotos de la compu<input type="file" id="upF" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
       <div style="margin-top:14px">
         <span class="small" style="font-weight:650">…o importar una carpeta de Google Drive</span>
@@ -2068,8 +2103,9 @@ async function adminEvent(id) {
     <div id="abon"></div>
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h3 style="margin:0">${photos.length} fotos</h3><span class="sp"></span>
-        ${photos.some(p => !p.faces_indexed) ? `<button class="btn sm" id="idx">🤳 Detectar caras (${photos.filter(p => !p.faces_indexed).length} pendientes)</button>` : ''}
-        ${photos.some(p => !p.bibs_indexed) ? `<button class="btn sm" id="bidx">🔢 Leer dorsales (${photos.filter(p => !p.bibs_indexed).length} pendientes)</button>` : ''}
+        ${(n => n ? `<span class="small muted">⏳ ${pl(n, 'foto en cola', 'fotos en cola')} para procesar solas</span>` : '')(photos.filter(p => !p.faces_indexed || !p.bibs_indexed || !p.colors_indexed).length)}
+        ${photos.some(p => !p.faces_indexed) ? `<button class="btn sm" id="idx">🤳 Caras ahora (${photos.filter(p => !p.faces_indexed).length})</button>` : ''}
+        ${photos.some(p => !p.bibs_indexed) ? `<button class="btn sm" id="bidx">🔢 Dorsales ahora (${photos.filter(p => !p.bibs_indexed).length})</button>` : ''}
         ${photos.some(p => !(p.colors || []).length) ? `<button class="btn sm" id="cidx">🎨 Detectar colores de tabla (${photos.filter(p => !(p.colors || []).length).length} sin color)</button>` : ''}
         <a class="btn sm ghost" href="#/evento/${ev.id}" target="_blank">Ver como cliente</a></div>
       <div id="idxS" class="hidden"><div class="progress"><i id="idxP"></i></div><div class="small muted" id="idxT"></div></div>
@@ -2196,7 +2232,7 @@ async function adminEvent(id) {
     const upd = () => { $('#idxP').style.width = (done / pend.length * 100) + '%'; $('#idxT').textContent = `${done} de ${pend.length} fotos · ${found} con color${fail ? ` · ${fail} con error` : ''}…`; };
     upd();
     for (const p of pend) { // con la miniatura alcanza para el color
-      try { const src = await api.thumbImage(p); const colors = detectColors(src); if (src.close) src.close(); if (colors.length) { await api.updatePhoto(p.id, { colors }); found++; } }
+      try { const src = await api.thumbImage(p); const colors = detectColors(src); if (src.close) src.close(); await api.updatePhoto(p.id, { colors, colors_indexed: true }); if (colors.length) found++; }
       catch (ex) { console.error(ex); fail++; }
       done++; upd();
     }

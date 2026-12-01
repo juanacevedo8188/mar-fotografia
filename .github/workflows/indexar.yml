@@ -1,0 +1,28 @@
+# Procesa solas las fotos nuevas (caras, dorsales y colores) cada 15 minutos.
+# Necesita los secretos SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY del repo.
+name: Procesar fotos nuevas
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: indexar
+  cancel-in-progress: false
+jobs:
+  indexar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/indexar/package-lock.json
+      - run: npm ci
+        working-directory: tools/indexar
+      - run: node indexar.mjs
+        working-directory: tools/indexar
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
