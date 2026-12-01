@@ -794,7 +794,8 @@ const liveApi = {
     await sb.q(`events?id=eq.${e.id}`, { method: 'DELETE' });
   },
   async addPhoto(eid, file, v, meta) {
-    const id = uid(), base = `${eid}/${id}`, ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    // de Drive pueden venir nombres sin extensión ("A1 Atención"): se usa la del tipo de archivo
+    const id = uid(), base = `${eid}/${id}`, ext = ((/\.([a-z0-9]{2,4})$/i.exec(file.name) || [])[1] || ({ 'image/png': 'png', 'image/webp': 'webp' })[file.type] || 'jpg').toLowerCase();
     await sb.upload('previews', base + '_t.jpg', v.thumb);
     await sb.upload('previews', base + '_p.jpg', v.preview);
     await sb.upload('originals', `${base}.${ext}`, file);
@@ -817,6 +818,18 @@ const liveApi = {
     const r = await fetch(await sb.sign('originals', p.original_path, 300));
     if (!r.ok) throw new Error('No se pudo leer el original');
     return decodeFile(await r.blob());
+  },
+  async driveList(link) {
+    await sb.ensure();
+    const r = await fetch('/.netlify/functions/drive-list?folder=' + encodeURIComponent(link), { headers: { Authorization: 'Bearer ' + sb.token } });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo leer la carpeta'); return j;
+  },
+  async driveFile(f) {
+    const r = await fetch(`https://drive.usercontent.google.com/download?id=${f.id}&export=download`);
+    if (!r.ok) throw new Error(`Drive no dejó bajar ${f.name} (${r.status})`);
+    const b = await r.blob();
+    if (!/^image\//.test(b.type)) throw new Error(`Drive no devolvió una imagen para ${f.name}`);
+    return new File([b], f.name, { type: b.type });
   },
   async thumbImage(p) {
     const r = await fetch(sb.pub(p.thumb_path));
@@ -937,6 +950,8 @@ const demo = (() => {
     async saveFaces(p, faces) { const x = P.find(q => q.id === p.id) || p; x.faces = faces; x.faces_indexed = p.faces_indexed = true; x.faces_count = p.faces_count = faces.length; },
     async originalImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.file); },
     async thumbImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.thumb); },
+    async driveList() { throw new Error('Importar desde Drive funciona en la web publicada, no en el modo demo'); },
+    async driveFile() { throw new Error('Importar desde Drive funciona en la web publicada, no en el modo demo'); },
     async uploadBrand(blob) { return URL.createObjectURL(blob); },
     portfolio: () => wait(PF.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.sort - b.sort)),
     async savePortfolio(it) { if (it.id) { Object.assign(PF.find(x => x.id === it.id), it); return it; } const n = { featured: true, sort: 0, ...it, id: uid() }; PF.push(n); return n; },
@@ -2041,7 +2056,13 @@ async function adminEvent(id) {
       <label class="switch small"><input type="checkbox" id="upFace" checked> Detectar caras para la búsqueda por selfie</label>
       <label class="switch small"><input type="checkbox" id="upTiles" ${ev.kind !== 'evento' ? 'checked' : ''}> Buscar también caras chicas/lejanas (más preciso, ~3× más lento)</label>
       <label class="switch small"><input type="checkbox" id="upBibs" ${ev.kind !== 'evento' ? 'checked' : ''}> Leer dorsales automáticamente (números en brazos, pecheras o tablas)</label>
-      <label class="btn accent" style="cursor:pointer">📤 Elegir fotos<input type="file" id="upF" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+      <label class="btn accent" style="cursor:pointer">📤 Elegir fotos de la compu<input type="file" id="upF" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+      <div style="margin-top:14px">
+        <span class="small" style="font-weight:650">…o importar una carpeta de Google Drive</span>
+        <div class="row" style="margin-top:6px"><input type="url" id="drvL" placeholder="https://drive.google.com/drive/folders/…" style="flex:1 1 260px"><button type="button" class="btn" id="drvB">Ver carpeta</button></div>
+        <p class="small muted" style="margin:6px 0 0">La carpeta tiene que estar compartida como "Cualquier persona con el enlace". Si se corta, volvé a importar: las fotos que ya están se saltean.</p>
+        <div id="drvR"></div>
+      </div>
       <div id="upS" class="hidden"><div class="progress"><i id="upP"></i></div><div class="small muted" id="upT"></div></div>
     </div>
     <div id="abon"></div>
@@ -2083,9 +2104,30 @@ async function adminEvent(id) {
     $('[data-del]', it).onclick = async () => { if (!confirm('¿Eliminar esta foto?')) return; await api.deletePhoto(p); it.remove(); delete phCache[id]; };
     $('[data-cov]', it).onclick = async () => { await api.saveEvent({ ...ev, cover_path: p.thumb_path || null, cover_id: p.id }); ev.cover_path = p.thumb_path; ev.cover_id = p.id; delete evCache[id]; toast('Portada actualizada'); };
   });
-  $('#upF').onchange = async e => {
+  $('#upF').onchange = e => {
     const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    if (!files.length) return;
+    if (files.length) runUpload(files.map(f => ({ name: f.name, get: async () => f })));
+  };
+  // Drive: se lista la carpeta en el servidor y cada foto la baja el navegador directo de Google
+  const drv = { list: null };
+  const drvShow = () => {
+    const d = drv.list, box = $('#drvR'); if (!d) { box.innerHTML = ''; return; }
+    const have = new Set(photos.map(p => p.file_name)), nuevas = d.files.filter(f => !have.has(f.name));
+    box.innerHTML = `<div class="pay small" style="margin:10px 0 0">
+      <b>📁 ${esc(d.name || 'Carpeta')}</b> · ${pl(d.files.length, 'foto', 'fotos')}${d.files.length - nuevas.length ? ` (${d.files.length - nuevas.length} ya estaban subidas)` : ''}
+      ${d.folders.length ? `<div style="margin-top:8px">Subcarpetas: ${d.folders.map(f => `<button type="button" class="btn sm ghost" data-sub="${f.id}" style="margin:2px">📁 ${esc(f.name)}</button>`).join('')}</div>` : ''}
+      ${nuevas.length ? `<div style="margin-top:10px"><button type="button" class="btn accent" id="drvGo">Importar ${pl(nuevas.length, 'foto', 'fotos')}</button></div>` : '<div style="margin-top:8px">No hay fotos nuevas para importar en esta carpeta.</div>'}</div>`;
+    $$('[data-sub]', box).forEach(b => b.onclick = () => drvLoad(b.dataset.sub));
+    const go = $('#drvGo'); if (go) go.onclick = () => { go.disabled = true; runUpload(nuevas.map(f => ({ name: f.name, get: () => api.driveFile(f) }))); };
+  };
+  const drvLoad = async link => {
+    const b = $('#drvB'); b.disabled = true; $('#drvR').innerHTML = '<div class="small muted" style="margin-top:8px">Leyendo la carpeta…</div>';
+    try { drv.list = await api.driveList(link); drvShow(); }
+    catch (ex) { drv.list = null; $('#drvR').innerHTML = `<div class="small" style="color:var(--bad);margin-top:8px">${esc(ex.message)}</div>`; }
+    finally { b.disabled = false; }
+  };
+  $('#drvB').onclick = () => { const v = $('#drvL').value.trim(); if (v) drvLoad(v); else toast('Pegá el link de la carpeta'); };
+  const runUpload = async files => {
     const tag = $('#upTag').value.trim(), bibs = $('#upBib').value.split(/[,\s]+/).map(digits).filter(Boolean);
     const faceOpts = $('#upFace').checked ? { tiles: $('#upTiles').checked } : null;
     let readBibs = $('#upBibs').checked;
@@ -2098,8 +2140,9 @@ async function adminEvent(id) {
     let next = 0;
     const worker = async () => {
       while (next < files.length) {
-        const i = next++, file = files[i];
+        const i = next++;
         try {
+          const file = await files[i].get();
           const v = await makeVersions(file, wmText(), faceOpts, readBibs);
           const p = await api.addPhoto(id, file, v, { tag, bibs, sort: start + i });
           if (!first) first = p;
@@ -2110,7 +2153,7 @@ async function adminEvent(id) {
     await Promise.all([worker(), worker(), worker()]);
     if (first && !ev.cover_path && !ev.cover_id) await api.saveEvent({ ...ev, cover_path: first.thumb_path || null, cover_id: first.id });
     delete evCache[id];
-    toast(`Listo: ${done - fail} fotos subidas${fail ? `, ${fail} fallaron` : ''}`, 3500);
+    toast(`Listo: ${done - fail} fotos subidas${fail ? `, ${fail} fallaron (volvé a importar: se saltean las que ya están)` : ''}`, 5000);
     adminEvent(id);
   };
   if (mod('passes')) renderHolders(ev, photos).catch(e => { $('#abon').innerHTML = `<div class="card" style="color:var(--bad);margin-bottom:14px">${esc(e.message)}</div>`; });

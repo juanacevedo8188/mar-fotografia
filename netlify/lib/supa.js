@@ -69,4 +69,15 @@ async function uploadReceipt(receipt) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-module.exports = { U, K, H, json, q, calcTotal, passTotal, uploadReceipt, UUID };
+// ¿El header "Authorization: Bearer <token de sesión>" es de un admin?
+async function isAdmin(authHeader) {
+  const token = /^Bearer\s+(.+)$/i.exec(authHeader || '');
+  if (!token) return false;
+  const r = await fetch(`${U}/auth/v1/user`, { headers: { apikey: K, Authorization: `Bearer ${token[1]}` } });
+  if (!r.ok) return false;
+  const { id } = await r.json();
+  if (!UUID.test(id || '')) return false;
+  return (await q(`admins?user_id=eq.${id}&select=user_id`)).length > 0;
+}
+
+module.exports = { U, K, H, json, q, calcTotal, passTotal, uploadReceipt, UUID, isAdmin };
