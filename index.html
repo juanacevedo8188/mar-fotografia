@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b2540">
+<meta name="theme-color" content="#08182c">
 <title>Fotos SUP y Eventos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 :root{
-  --bg:#f4f6f8;--card:#fff;--ink:#0b1b2b;--muted:#5d6d7e;--line:#e1e6eb;
-  --brand:#0b2540;--brand-ink:#fff;--brand2:#0b2540;--accent:#ff5a36;--accent-ink:#fff;
+  --bg:#eef3f8;--card:#fff;--ink:#0a1a2c;--muted:#4f6075;--line:#d9e2ec;
+  --brand:#08182c;--brand-ink:#fff;--brand2:#08182c;--accent:#1f7ae6;--accent-ink:#fff;
   --ok:#11875a;--okbg:#e5f5ee;--warn:#9a6a00;--warnbg:#fff4d6;--bad:#c22f2f;--badbg:#fdeaea;
-  --r:14px;--shadow:0 1px 2px rgba(11,27,43,.06),0 4px 16px rgba(11,27,43,.06);
+  --r:14px;--shadow:0 1px 2px rgba(8,24,44,.06),0 4px 16px rgba(8,24,44,.07);
+  --f-display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
 a{color:var(--brand2)}
 img{display:block;max-width:100%}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
@@ -37,6 +42,7 @@ label.f>span{display:block;margin-bottom:5px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
 h1,h2,h3{line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}
+h1,h2{font-family:var(--f-display);font-weight:800;line-height:1;letter-spacing:0;text-wrap:balance}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
 .hidden{display:none!important}
@@ -48,7 +54,9 @@ header.top .wrap{display:flex;align-items:center;gap:14px;height:58px}
 .logo img{height:36px;width:auto;max-width:110px;object-fit:contain;flex:none}
 .logo span{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.logo img+span{display:none}}
-.logo b{color:var(--accent)}
+.logo .mk{display:flex;flex-direction:column;line-height:.8}
+.logo .mk b{font:italic 900 30px/.8 var(--f-display);letter-spacing:-.01em}
+.logo .mk small{font:800 9.5px/1 var(--f-display);letter-spacing:.42em;margin-top:4px;padding-left:2px;text-transform:uppercase}
 nav.main{display:flex;gap:4px;margin-left:auto}
 nav.main a{color:color-mix(in srgb,var(--brand-ink) 78%,transparent);text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 nav.main a.on,nav.main a:hover{color:var(--brand-ink);background:color-mix(in srgb,var(--brand-ink) 12%,transparent)}
@@ -57,14 +65,110 @@ nav.main a.on,nav.main a:hover{color:var(--brand-ink);background:color-mix(in sr
 .cart-pill{background:var(--accent);color:var(--accent-ink)!important;border-radius:999px!important;padding:6px 12px!important}
 @media(max-width:600px){nav.main a .lbl{display:none} nav.main a{padding:8px}}
 
-/* hero */
-.hero{background:linear-gradient(160deg,var(--brand) 0%,color-mix(in srgb,var(--brand) 72%,#fff) 100%);color:var(--brand-ink);padding:44px 0 56px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40px;height:90px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
-.hero .hero-logo{height:84px;width:auto;max-width:240px;object-fit:contain;margin-bottom:14px}
-.hero h1{font-size:clamp(28px,6vw,46px);font-weight:850;max-width:720px}
-.hero p{color:color-mix(in srgb,var(--brand-ink) 85%,transparent);font-size:17px;max-width:600px;margin:0 0 22px}
 .live-banner{display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:20px;max-width:560px;text-decoration:none;box-shadow:var(--shadow)}
 .live-banner b{color:#d61f1f}
+
+/* portada: foto a sangre, buscador que la pisa y bandas oscuro / claro */
+body.home{background:var(--brand)}
+body.home header.top{position:absolute;left:0;right:0;background:transparent}
+body.home footer{margin-top:0;border-color:color-mix(in srgb,var(--brand-ink) 14%,transparent);color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
+body.home footer a{color:var(--brand-ink)}
+.hl{color:color-mix(in srgb,var(--accent) 55%,#fff)}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.12em;text-transform:uppercase}
+.h-hero{position:relative;min-height:clamp(540px,86vh,820px);display:flex;align-items:flex-end;overflow:hidden;isolation:isolate;background:var(--brand);color:var(--brand-ink)}
+.h-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 42%;z-index:-2;animation:drift 14s ease-out both}
+.h-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:
+  linear-gradient(180deg,color-mix(in srgb,var(--brand) 70%,transparent) 0%,transparent 22%),
+  linear-gradient(0deg,var(--brand) 0%,color-mix(in srgb,var(--brand) 82%,transparent) 30%,transparent 70%),
+  linear-gradient(90deg,color-mix(in srgb,var(--brand) 55%,transparent) 0%,transparent 60%)}
+@keyframes drift{from{transform:scale(1.07)}to{transform:scale(1)}}
+.h-hero .wrap{width:100%;padding-top:110px;padding-bottom:128px}
+.h-hero h1{font-size:clamp(60px,12.5vw,164px);font-style:italic;font-weight:900;text-transform:uppercase;line-height:.84;margin:14px 0 20px}
+.h-hero h1 em{font-style:italic}
+.h-hero p{font-size:clamp(16px,2vw,19px);max-width:46ch;margin:0 0 28px}
+.h-exif{position:absolute;right:max(16px,calc((100% - 1180px)/2 + 16px));bottom:128px;font:500 11.5px/1.7 var(--f-mono);color:color-mix(in srgb,var(--brand-ink) 65%,transparent);text-align:right;letter-spacing:.04em;max-width:340px;white-space:pre-line}
+@media(max-width:820px){.h-exif{display:none}}
+.btn.line{background:transparent;color:var(--brand-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brand-ink) 40%,transparent)}
+.btn.lg{min-height:50px;padding:0 22px;font-size:15px;border-radius:3px}
+.finder{position:relative;z-index:3;margin-top:-84px}
+.finder form{background:var(--card);color:var(--ink);display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr) auto auto;align-items:end;gap:14px 16px;padding:22px 24px;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.finder .ttl{font:italic 800 26px/1 var(--f-display);text-transform:uppercase;align-self:center;padding-right:8px}
+.finder label{display:flex;flex-direction:column;gap:6px;font:500 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);min-width:0;margin:0}
+.finder input{font-family:var(--f-mono)}
+.finder .msg{grid-column:1/-1;font-size:13.5px;color:var(--muted);margin:0}
+.btn.out{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+@media(max-width:980px){.finder form{grid-template-columns:1fr 1fr}.finder .ttl{grid-column:1/-1}}
+@media(max-width:520px){.finder form{grid-template-columns:1fr;padding:20px 18px}}
+.h-band{padding:88px 0;color:var(--brand-ink)}
+.h-band.light{background:var(--bg);color:var(--ink)}
+.h-band .lead{color:color-mix(in srgb,var(--brand-ink) 68%,transparent);max-width:58ch;margin:0}
+.h-band.light .lead{color:var(--muted)}
+.h-band.light .eyebrow{color:color-mix(in srgb,var(--accent) 80%,#000)}
+.h-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+.h-head>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.h-title{font-size:clamp(40px,6.5vw,72px);font-style:italic;text-transform:uppercase;line-height:.95;margin:0}
+.feat{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;text-decoration:none;color:inherit}
+.feat .big{aspect-ratio:4/3;overflow:hidden;background:color-mix(in srgb,var(--brand-ink) 8%,transparent)}
+.feat img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.feat:hover img{transform:scale(1.03)}
+.feat .side{display:grid;grid-template-rows:auto 1fr;gap:10px;min-width:0}
+.feat .minis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feat .mini{aspect-ratio:1;overflow:hidden;background:color-mix(in srgb,var(--brand-ink) 8%,transparent)}
+.feat .info{background:color-mix(in srgb,var(--brand-ink) 7%,var(--brand));padding:24px;display:flex;flex-direction:column;gap:12px;justify-content:space-between}
+.feat .info h3{font:italic 800 clamp(30px,3.6vw,44px)/.95 var(--f-display);text-transform:uppercase;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font:500 12.5px/1.5 var(--f-mono);color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
+.feat .go{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid color-mix(in srgb,var(--brand-ink) 16%,transparent);padding-top:14px;flex-wrap:wrap}
+.feat .go b{font:800 26px/1 var(--f-display)}
+@media(max-width:760px){.feat{grid-template-columns:1fr}}
+.h-more{margin-top:40px}
+.h-more .chip{background:transparent;color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-ink) 25%,transparent)}
+.h-more .chip.on{background:var(--brand-ink);color:var(--brand)}
+.h-more .ev{background:color-mix(in srgb,var(--brand-ink) 7%,var(--brand));color:var(--brand-ink);box-shadow:none;border-radius:4px}
+.h-more .muted{color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
+.h-dates .cal-it{background:color-mix(in srgb,var(--brand-ink) 7%,var(--brand));box-shadow:none;color:var(--brand-ink)}
+.h-dates .cal-it .d{background:var(--accent);color:var(--accent-ink)}
+.h-dates .muted{color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.step{padding:28px 28px 8px 0;display:flex;flex-direction:column;gap:10px}
+.step+.step{padding-left:28px;border-left:1px solid var(--line)}
+.step .n{font:italic 900 72px/.8 var(--f-display);color:var(--accent)}
+.step h3{font:800 28px/1 var(--f-display);text-transform:uppercase;margin:0}
+.step p{margin:0;color:var(--muted);max-width:34ch}
+@media(max-width:760px){.steps{grid-template-columns:1fr}.step,.step+.step{padding:24px 0;border-left:0;border-bottom:1px solid var(--line)}}
+.wall{columns:3 280px;column-gap:10px}
+.wall figure{margin:0 0 10px;break-inside:avoid;overflow:hidden}
+.wall img{width:100%;transition:transform .5s}
+.wall figure:hover img{transform:scale(1.03)}
+.h-about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center}
+.h-about .pic{aspect-ratio:4/5;overflow:hidden;background:linear-gradient(160deg,var(--accent),var(--brand));display:flex;align-items:center;justify-content:center;font:italic 900 120px/1 var(--f-display)}
+.h-about .pic img{width:100%;height:100%;object-fit:cover}
+.h-about .txt{display:flex;flex-direction:column;gap:18px;min-width:0}
+.h-about .txt p{margin:0;max-width:60ch;color:color-mix(in srgb,var(--brand-ink) 68%,transparent)}
+.h-about .txt p:first-of-type{font-size:clamp(19px,2.2vw,23px);color:var(--brand-ink);line-height:1.45}
+.h-tags{display:flex;flex-wrap:wrap;gap:8px}
+.h-tags span{font:500 12px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand-ink) 18%,transparent)}
+@media(max-width:820px){.h-about{grid-template-columns:1fr;gap:32px}.h-about .pic{max-width:420px}}
+.hire{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.svc{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.svc li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.svc b{font:800 24px/1.1 var(--f-display);text-transform:uppercase}
+.svc span{color:var(--muted);grid-column:1}
+.svc i{font:500 11.5px/1 var(--f-mono);font-style:normal;color:color-mix(in srgb,var(--accent) 80%,#000);grid-row:1;grid-column:2;align-self:center;text-transform:uppercase;letter-spacing:.08em}
+.contact{display:flex;flex-direction:column;gap:20px}
+.contact .num{font:500 clamp(20px,2.6vw,26px)/1.2 var(--f-mono);user-select:all}
+@media(max-width:820px){.hire{grid-template-columns:1fr}}
+/* colores de tabla */
+.cdots{display:flex;flex-wrap:wrap;gap:6px}
+.cdot{width:30px;height:30px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.cdot.on{box-shadow:0 0 0 2px var(--ink)}
+.cdots.sm .cdot{width:20px;height:20px;border-width:1.5px}
+.cfilter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.selfies{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}
+.selfies .s{position:relative}
+.selfies img{width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid var(--line)}
+.selfies .s.bad img{border-color:var(--bad)}
+.selfies .x{position:absolute;top:-2px;right:-2px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.h-hero>img{animation:none}.feat img,.wall img{transition:none}}
 
 /* events */
 .section{padding:22px 0 40px}
@@ -300,6 +404,7 @@ const PASS_DEFAULT = {
   intro: 'Elegí las fechas a las que vas, pagá una sola vez y asegurate todas tus fotos. Te las mando después de cada fecha, sin que tengas que buscarlas.',
   policy: 'Si en alguna fecha no salís en ninguna foto, ese monto te queda como crédito para tu próximo pase.'
 };
+const HERO_TITLE_DEFAULT = 'Tu remada,\nen foto.';
 const ABOUT_DEFAULT = {
   tags: 'Competencias de SUP, Eventos, Transmisiones en vivo',
   text: 'Soy fotógrafo independiente. Recorro las competencias de stand up paddle para que cada remador tenga sus mejores fotos, y también cubro eventos sociales y deportivos.\n\nAdemás transmito en vivo las competencias, para que familia y amigos las sigan desde donde estén.\n\nSi querés que cubra tu evento, escribime y lo charlamos.'
@@ -417,14 +522,46 @@ async function decodeFile(file) {
   }
   const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode(); return img;
 }
+/* ---------- Colores de tabla ----------
+   Detección aproximada: se reduce la foto a ~120 px, se descarta el cuarto de
+   arriba (cielo y edificios) y se cuentan los píxeles bien saturados por tono.
+   Un color entra si ocupa más del 2,5 % de lo analizado (máx. 3 colores).
+   Blanco y negro no se detectan solos: se marcan a mano en el panel. */
+const BOARD_COLORS = [
+  ['rojo', 'Rojo', '#d83a34'], ['naranja', 'Naranja', '#f07a22'], ['amarillo', 'Amarillo', '#f2c230'],
+  ['verde', 'Verde', '#2fa860'], ['celeste', 'Celeste', '#3db7e8'], ['azul', 'Azul', '#2457c5'],
+  ['violeta', 'Violeta / rosa', '#b04fc8'], ['blanco', 'Blanco', '#f4f4f4'], ['negro', 'Negro', '#1d1d1d']
+];
+const colorName = k => (BOARD_COLORS.find(c => c[0] === k) || [k, k])[1];
+function detectColors(src) {
+  const s = Math.min(1, 120 / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * s)), h = Math.max(1, Math.round(src.height * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
+  const y0 = Math.floor(h * .25), d = x.getImageData(0, y0, w, h - y0).data, cnt = {};
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
+    n++;
+    const sat = mx ? ch / mx : 0;
+    if (mx < .35 || sat < .5) continue;
+    let hue = ch === 0 ? 0 : mx === r ? 60 * (((g - b) / ch) % 6) : mx === g ? 60 * ((b - r) / ch + 2) : 60 * ((r - g) / ch + 4);
+    if (hue < 0) hue += 360;
+    const k = hue < 12 || hue >= 340 ? 'rojo' : hue < 38 ? 'naranja' : hue < 65 ? 'amarillo' : hue < 165 ? 'verde' : hue < 205 ? 'celeste' : hue < 255 ? 'azul' : 'violeta';
+    if ((k === 'rojo' || k === 'naranja') && sat < .6) continue; // la piel es naranja/rojiza poco saturada
+    cnt[k] = (cnt[k] || 0) + 1;
+  }
+  return Object.entries(cnt).filter(([, v]) => v / n > .025).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+}
 async function makeVersions(file, wm, faceOpts) {
   const src = await decodeFile(file);
   const thumb = await renderTo(src, 640, wm, .7);
   const preview = await renderTo(src, 1400, wm, .74);
-  let faces = null;
+  let faces = null, colors = [];
   if (faceOpts) { try { faces = await FACE.detectAll(src, faceOpts); } catch (e) { console.error('faces', e); } }
+  try { colors = detectColors(src); } catch (e) { console.error('colors', e); }
   if (src.close) src.close();
-  return { thumb, preview, faces };
+  return { thumb, preview, faces, colors };
 }
 
 /* =====================================================================
@@ -608,7 +745,8 @@ const liveApi = {
     await sb.upload('originals', `${base}.${ext}`, file);
     const [p] = await sb.q('photos', { method: 'POST', body: JSON.stringify({
       id, event_id: eid, thumb_path: base + '_t.jpg', preview_path: base + '_p.jpg', original_path: `${base}.${ext}`,
-      file_name: file.name, bibs: meta.bibs, tag: meta.tag || null, sort: meta.sort, taken_at: new Date(file.lastModified).toISOString()
+      file_name: file.name, bibs: meta.bibs, tag: meta.tag || null, sort: meta.sort, taken_at: new Date(file.lastModified).toISOString(),
+      colors: v.colors || []
     }) });
     if (v.faces) await this.saveFaces(p, v.faces);
     return p;
@@ -623,6 +761,11 @@ const liveApi = {
   async originalImage(p) {
     const r = await fetch(await sb.sign('originals', p.original_path, 300));
     if (!r.ok) throw new Error('No se pudo leer el original');
+    return decodeFile(await r.blob());
+  },
+  async thumbImage(p) {
+    const r = await fetch(sb.pub(p.thumb_path));
+    if (!r.ok) throw new Error('No se pudo leer la miniatura');
     return decodeFile(await r.blob());
   },
   matchFaces(eid, desc) {
@@ -675,8 +818,9 @@ const demo = (() => {
     watermark_text: '@m.a.r_fotografia', alias: '', cbu: '', titular: '',
     whatsapp: '5493416561946', instagram: 'm.a.r_fotografia', faq: FAQ_DEFAULT, youtube: '', price_photo: 3500, pack_size: 5, pack_price: 12000,
     live_active: false, live_title: '', live_url: '',
-    color_primary: '#0b2540', color_accent: '#ff5a36', logo_url: '',
+    color_primary: '#08182c', color_accent: '#1f7ae6', logo_url: '',
     about_title: 'Quién soy', about_photo_url: '', about_tags: ABOUT_DEFAULT.tags, about_text: ABOUT_DEFAULT.text,
+    hero_url: '', hero_title: HERO_TITLE_DEFAULT, hero_caption: '', portfolio: [],
     mod_calendar: true, mod_passes: true, mod_chat: true, mod_selfie: true, mod_live: true, mod_about: true,
     pass_tiers: PASS_DEFAULT.tiers, pass_price_default: 15000, pass_max_photos: 0, pass_intro: PASS_DEFAULT.intro, pass_policy: PASS_DEFAULT.policy
   };
@@ -719,11 +863,12 @@ const demo = (() => {
     async saveEvent(e) { if (e.id) { Object.assign(E.find(x => x.id === e.id), e); return e; } const n = { ...e, id: uid() }; E.push(n); return n; },
     async deleteEvent(e) { E.splice(E.findIndex(x => x.id === e.id), 1); for (let i = P.length - 1; i >= 0; i--) if (P[i].event_id === e.id) P.splice(i, 1); },
     async addPhoto(eid, file, v, meta) {
-      const p = { id: uid(), event_id: eid, blob: { thumb: v.thumb, preview: v.preview, file }, bibs: meta.bibs, tag: meta.tag, sort: meta.sort, file_name: file.name };
+      const p = { id: uid(), event_id: eid, blob: { thumb: v.thumb, preview: v.preview, file }, bibs: meta.bibs, tag: meta.tag, sort: meta.sort, file_name: file.name, colors: v.colors || [] };
       P.push(p); if (v.faces) await this.saveFaces(p, v.faces); return p;
     },
     async saveFaces(p, faces) { const x = P.find(q => q.id === p.id) || p; x.faces = faces; x.faces_indexed = p.faces_indexed = true; x.faces_count = p.faces_count = faces.length; },
     async originalImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.file); },
+    async thumbImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.thumb); },
     async uploadBrand(blob) { return URL.createObjectURL(blob); },
     async matchFaces(eid, desc) {
       const out = [];
@@ -791,7 +936,7 @@ function luminance(hex) {
 }
 function applyTheme() {
   const ok = h => /^#[0-9a-f]{6}$/i.test(h || '');
-  const brand = ok(SET.color_primary) ? SET.color_primary : '#0b2540', accent = ok(SET.color_accent) ? SET.color_accent : '#ff5a36';
+  const brand = ok(SET.color_primary) ? SET.color_primary : '#08182c', accent = ok(SET.color_accent) ? SET.color_accent : '#1f7ae6';
   const lb = luminance(brand), la = luminance(accent), st = document.documentElement.style;
   st.setProperty('--brand', brand); st.setProperty('--accent', accent);
   st.setProperty('--brand-ink', lb > .33 ? '#0b1b2b' : '#ffffff');   // texto legible sobre el color principal
@@ -844,8 +989,9 @@ function renderChrome() {
   const name = SET.site_name || 'Fotos';
   const parts = name.split(' ');
   applyTheme();
-  $('#logo').innerHTML = (SET.logo_url ? `<img src="${esc(SET.logo_url)}" alt="">` : '') +
-    `<span>${parts.length > 1 ? esc(parts.slice(0, -1).join(' ')) + ' <b>' + esc(parts.slice(-1)[0]) + '</b>' : esc(name)}</span>`;
+  // Sin logo cargado: la primera palabra grande (sin puntos) y el resto chico debajo, como "MAR / FOTOGRAFÍA"
+  $('#logo').innerHTML = SET.logo_url ? `<img src="${esc(SET.logo_url)}" alt="${esc(name)}">`
+    : `<span class="mk"><b>${esc(parts[0].replace(/\./g, '').toUpperCase())}</b>${parts.length > 1 ? `<small>${esc(parts.slice(1).join(' '))}</small>` : ''}</span>`;
   document.title = name + ' — Fotos SUP y eventos';
   const links = [];
   if (SET.instagram) links.push(`<a href="https://instagram.com/${esc(SET.instagram.replace('@', ''))}" target="_blank" rel="noopener">Instagram</a>`);
@@ -865,43 +1011,142 @@ async function viewHome() {
   const today = todayISO();
   const visible = evs.filter(e => e.published && (!e.date || e.date <= today) && (homeFilter === 'todos' || e.kind === homeFilter));
   const upcoming = mod('calendar') ? evs.filter(e => e.published && e.date && e.date >= today).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const past = evs.filter(e => e.published && (!e.date || e.date <= today));
+  const latest = past[0], latestPh = latest ? await getPhotos(latest.id).catch(() => []) : [];
+  const heroImg = SET.hero_url || (latestPh[0] ? api.preview(latestPh[0]) : '');
+  const [t1, ...tRest] = String(SET.hero_title || HERO_TITLE_DEFAULT).split('\n');
+  const ig = (SET.instagram || '').replace('@', ''), tags = (SET.about_tags || '').split(',').map(t => t.trim()).filter(Boolean);
+  const paras = (SET.about_text || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
+  const portfolio = (SET.portfolio || []).filter(Boolean);
+  const scrollTo = id => `onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView({behavior:'smooth'})"`;
+  const more = past.slice(1).filter(e => homeFilter === 'todos' || e.kind === homeFilter);
+  document.body.classList.add('home');
   app.innerHTML = `
-  <section class="hero"><div class="wrap">
-    ${mod('live') && SET.live_active ? `<a class="live-banner" href="#/vivo"><span class="dot"></span><div><b>EN VIVO AHORA</b><div class="small">${esc(SET.live_title || 'Transmisión en vivo')}</div></div><span class="sp"></span><span class="btn sm accent">Ver</span></a>` : ''}
-    ${SET.logo_url ? `<img class="hero-logo" src="${esc(SET.logo_url)}" alt="">` : ''}
-    <h1>${esc(SET.site_name || 'Fotografía')}</h1>
-    <p>${esc(SET.tagline || '')}</p>
-    <div class="row"><a href="#eventos" class="btn accent" onclick="event.preventDefault();document.getElementById('eventos').scrollIntoView({behavior:'smooth'})">Buscar mis fotos</a>
-    ${mod('calendar') ? `<a href="#/calendario" class="btn ghost" style="color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-ink) 40%,transparent)">${mod('passes') ? 'Próximas fechas y pases' : 'Próximas fechas'}</a>` : mod('live') ? `<a href="#/vivo" class="btn ghost" style="color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-ink) 40%,transparent)">Transmisiones</a>` : ''}</div>
-  </div></section>
-  ${upcoming.length ? `<section class="section" style="padding-bottom:0"><div class="wrap">
-    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;font-size:20px">Próximas fechas</h2><span class="sp"></span><a href="#/calendario" class="small" style="font-weight:650">Ver calendario →</a></div>
-    ${upcoming.slice(0, 3).map(e => { const d = new Date(e.date + 'T12:00:00'); return `<a class="cal-it" href="#/calendario" style="text-decoration:none;color:inherit"><div class="d">${d.getDate()}<small>${d.toLocaleDateString('es-AR', { month: 'short' })}</small></div><div style="min-width:0"><b>${esc(e.title)}</b><div class="small muted">${esc(e.location || '')}</div></div><div class="px small">${mod('passes') && e.pass_enabled !== false ? 'Sacá tu pase →' : ''}</div></a>`; }).join('')}
-  </div></section>` : ''}
-  <section class="section" id="eventos"><div class="wrap">
-    <div class="chips">
-      ${[['todos', 'Todos'], ['competencia', 'Competencias'], ['evento', 'Eventos']].map(([k, l]) => `<button class="chip ${homeFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}
+  <section class="h-hero">
+    ${heroImg ? `<img src="${esc(heroImg)}" alt="">` : ''}
+    <div class="wrap">
+      ${mod('live') && SET.live_active ? `<a class="live-banner" href="#/vivo"><span class="dot"></span><div><b>EN VIVO AHORA</b><div class="small">${esc(SET.live_title || 'Transmisión en vivo')}</div></div><span class="sp"></span><span class="btn sm accent">Ver</span></a>` : ''}
+      ${tags.length ? `<div class="eyebrow hl">${tags.map(esc).join(' · ')}</div>` : ''}
+      <h1>${esc(t1)}${tRest.length ? `<br><em class="hl">${esc(tRest.join(' '))}</em>` : ''}</h1>
+      ${SET.tagline ? `<p>${esc(SET.tagline)}</p>` : ''}
+      <div class="row">
+        <a class="btn accent lg" href="#buscar" ${scrollTo('buscar')}>Buscar mis fotos</a>
+        ${SET.whatsapp || ig ? `<a class="btn line lg" href="#contratar" ${scrollTo('contratar')}>Contratame para tu evento</a>` : ''}
+      </div>
     </div>
-    ${visible.length ? `<div class="events">${visible.map(e => `
-      <a class="ev" href="#/evento/${e.id}">
-        <div class="cov" style="background-image:url('${api.cover(e)}')"><span class="kind">${e.kind === 'competencia' ? 'Competencia' : 'Evento'}</span></div>
-        <div class="bd"><h3>${esc(e.title)}</h3><div class="muted small">${esc(fmtDate(e.date))}${e.location ? ' · ' + esc(e.location) : ''}</div><div class="small" style="margin-top:4px;font-weight:650">${esc(priceText(SET, e))}</div></div>
-      </a>`).join('')}</div>` : `<div class="empty card"><h3>Muy pronto, las primeras fotos</h3><p style="margin:0">Acá vas a encontrar las galerías de cada competencia y evento.${SET.instagram ? ` Mientras tanto, seguime en <a href="https://instagram.com/${esc(SET.instagram.replace('@', ''))}" target="_blank" rel="noopener">@${esc(SET.instagram.replace('@', ''))}</a>.` : ''}</p></div>`}
+    ${SET.hero_caption ? `<div class="h-exif">${esc(SET.hero_caption)}</div>` : ''}
+  </section>
+
+  <div class="finder wrap" id="buscar">
+    <form id="fnd">
+      <div class="ttl">Encontrá<br>tus fotos</div>
+      ${past.length ? `
+      <label>Competencia o evento<select id="fEv">${past.map(e => `<option value="${e.id}">${esc(e.title)}${e.date ? ' · ' + esc(fmtDate(e.date)) : ''}</option>`).join('')}</select></label>
+      <label>Número de dorsal<input type="text" id="fBib" inputmode="numeric" placeholder="Ej: 91" autocomplete="off"></label>
+      <button class="btn lg">Buscar</button>
+      ${mod('selfie') ? '<button type="button" class="btn out lg" id="fSelf">Buscar con selfies</button>' : ''}
+      <p class="msg">${mod('selfie') ? '¿No tenías dorsal? Subí una o varias selfies y te muestro las fotos donde aparecés. Adentro de la galería también podés filtrar por el color de tu tabla.' : 'Adentro de la galería también podés filtrar por el color de tu tabla.'}</p>`
+      : `<p class="msg" style="align-self:center">Las galerías aparecen acá después de cada fecha.${ig ? ` Mientras tanto, seguime en <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">@${esc(ig)}</a>.` : ''}</p>`}
+    </form>
+  </div>
+
+  ${latest ? `<section class="h-band" id="eventos"><div class="wrap">
+    <div class="h-head"><div><span class="eyebrow hl">Galerías</span><h2 class="h-title">Última fecha</h2></div>
+      <p class="lead">Las fotos se suben en los días siguientes a cada fecha. Las ves con marca de agua y comprás solo las que querés.</p></div>
+    <a class="feat" href="#/evento/${latest.id}">
+      <div class="big">${api.cover(latest) || latestPh[0] ? `<img src="${latestPh[0] ? api.preview(latestPh[0]) : api.cover(latest)}" alt="" loading="lazy">` : ''}</div>
+      <div class="side">
+        <div class="minis">${[1, 2].map(i => `<div class="mini">${latestPh[i] ? `<img src="${api.thumb(latestPh[i])}" alt="" loading="lazy">` : ''}</div>`).join('')}</div>
+        <div class="info">
+          <div class="meta"><span>${latest.kind === 'competencia' ? 'Competencia' : 'Evento'}</span>${latest.date ? `<span>${esc(fmtDate(latest.date))}</span>` : ''}${latest.location ? `<span>${esc(latest.location)}</span>` : ''}<span>${pl(latestPh.length, 'foto', 'fotos')}</span></div>
+          <h3>${esc(latest.title)}</h3>
+          <div class="go"><b>Ver galería →</b><span class="small">${esc(priceText(SET, latest))}</span></div>
+        </div>
+      </div>
+    </a>
+    ${past.length > 1 ? `<div class="h-more">
+      <div class="chips">${[['todos', 'Todas'], ['competencia', 'Competencias'], ['evento', 'Eventos']].map(([k, l]) => `<button class="chip ${homeFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+      ${more.length ? `<div class="events">${more.map(e => `
+        <a class="ev" href="#/evento/${e.id}">
+          <div class="cov" style="background-image:url('${api.cover(e)}')"><span class="kind">${e.kind === 'competencia' ? 'Competencia' : 'Evento'}</span></div>
+          <div class="bd"><h3>${esc(e.title)}</h3><div class="muted small">${esc(fmtDate(e.date))}${e.location ? ' · ' + esc(e.location) : ''}</div></div>
+        </a>`).join('')}</div>` : '<p class="muted">No hay más galerías de este tipo.</p>'}
+    </div>` : ''}
+  </div></section>` : ''}
+
+  ${upcoming.length ? `<section class="h-band h-dates" style="padding-top:${latest ? 0 : 88}px"><div class="wrap">
+    <div class="h-head"><div><span class="eyebrow hl">Calendario</span><h2 class="h-title">Próximas fechas</h2></div><a href="#/calendario" class="btn line">${mod('passes') ? 'Ver fechas y pases →' : 'Ver calendario →'}</a></div>
+    ${upcoming.slice(0, 3).map(e => { const d = new Date(e.date + 'T12:00:00'); return `<a class="cal-it" href="#/calendario" style="text-decoration:none"><div class="d">${d.getDate()}<small>${d.toLocaleDateString('es-AR', { month: 'short' })}</small></div><div style="min-width:0"><b>${esc(e.title)}</b><div class="small muted">${esc(e.location || '')}</div></div><div class="px small">${mod('passes') && e.pass_enabled !== false ? 'Sacá tu pase →' : ''}</div></a>`; }).join('')}
+  </div></section>` : ''}
+
+  <section class="h-band light" id="como"><div class="wrap">
+    <div class="h-head"><div><span class="eyebrow">Cómo comprar</span><h2 class="h-title">Tres pasos y listo</h2></div>
+      <p class="lead">Pagás por transferencia, sin registrarte. Cuando confirmo el pago, te llega el link de descarga por WhatsApp.</p></div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h3>Buscá</h3><p>Elegí la fecha y poné tu dorsal${mod('selfie') ? ', subí tus selfies' : ''} o filtrá por el color de tu tabla.</p></div>
+      <div class="step"><span class="n">2</span><h3>Elegí y pagá</h3><p>Marcá tus fotos. Te muestro el alias y el monto exacto; transferís y subís el comprobante.</p></div>
+      <div class="step"><span class="n">3</span><h3>Descargá</h3><p>Te mando el link para bajarlas en alta resolución y sin marca de agua.</p></div>
+    </div>
   </div></section>
-  ${mod('about') && SET.about_text ? `<section class="section" style="padding-top:0"><div class="wrap"><a class="card teaser" href="#/quien-soy" style="text-decoration:none;color:inherit">
-    ${SET.about_photo_url ? `<img src="${esc(SET.about_photo_url)}" alt="">` : `<div class="ph">${esc((SET.site_name || 'F')[0])}</div>`}
-    <div style="min-width:0"><b style="font-size:17px">${esc(SET.about_title || 'Quién soy')}</b><p>${esc(SET.about_text.split(/\n+/)[0].slice(0, 160))}${SET.about_text.split(/\n+/)[0].length > 160 ? '…' : ''}</p><span style="color:var(--brand2);font-weight:650">Conocé más →</span></div>
-  </a></div></section>` : ''}`;
+
+  ${portfolio.length ? `<section class="h-band" id="trabajos"><div class="wrap">
+    <div class="h-head"><div><span class="eyebrow hl">Trabajos</span><h2 class="h-title">Desde el agua</h2></div>
+      <p class="lead">Largadas, giros de boya, caídas y llegadas a la playa. Una selección de la temporada.</p></div>
+    <div class="wall">${portfolio.map(u => `<figure><img src="${esc(u)}" alt="" loading="lazy"></figure>`).join('')}</div>
+  </div></section>` : ''}
+
+  ${mod('about') && paras.length ? `<section class="h-band" id="quien" ${portfolio.length ? 'style="padding-top:24px"' : ''}><div class="wrap h-about">
+    <div class="pic">${SET.about_photo_url ? `<img src="${esc(SET.about_photo_url)}" alt="${esc(SET.site_name || '')}" loading="lazy">` : esc((SET.site_name || 'F')[0])}</div>
+    <div class="txt">
+      <span class="eyebrow hl">${esc(SET.about_title || 'Quién soy')}</span>
+      <h2 class="h-title">${esc(SET.site_name || '')}</h2>
+      ${paras.map(p => `<p>${esc(p)}</p>`).join('')}
+      ${tags.length ? `<div class="h-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+    </div>
+  </div></section>` : ''}
+
+  ${SET.whatsapp || ig ? `<section class="h-band light" id="contratar"><div class="wrap hire">
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <span class="eyebrow">Contratame</span>
+      <h2 class="h-title">¿Organizás una fecha o un evento?</h2>
+      <p class="lead">Contame la fecha, el lugar y qué tenés en mente, y te paso un presupuesto.</p>
+    </div>
+    <div class="contact">
+      <ul class="svc">
+        <li><b>Competencias</b><i>SUP · remo · aguas abiertas</i><span>Cobertura completa, galería online y venta a los competidores.</span></li>
+        <li><b>Eventos</b><i>Sociales y deportivos</i><span>Clínicas, cumpleaños, presentaciones y encuentros.</span></li>
+        ${mod('live') ? '<li><b>En vivo</b><i>Transmisión</i><span>Transmito la competencia para que la sigan desde cualquier lado.</span></li>' : ''}
+      </ul>
+      ${SET.whatsapp ? `<div class="num">${esc(fmtPhone(SET.whatsapp))}</div>` : ''}
+      <div class="row">
+        ${SET.whatsapp ? `<a class="btn lg" target="_blank" rel="noopener" href="${waLink(SET.whatsapp, 'Hola! Quiero consultar por la cobertura de un evento. Fecha: … Lugar: … Tipo de evento: …')}">Escribime por WhatsApp</a>` : ''}
+        ${ig ? `<a class="btn out lg" href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">@${esc(ig)}</a>` : ''}
+      </div>
+    </div>
+  </div></section>` : ''}`;
   $$('.chip', app).forEach(b => b.onclick = () => { homeFilter = b.dataset.f; viewHome(); });
+  const f = $('#fnd');
+  if (f && $('#fEv')) {
+    f.onsubmit = e => { e.preventDefault(); const b = digits($('#fBib').value); location.hash = `#/evento/${$('#fEv').value}${b ? '?dorsal=' + b : ''}`; };
+    const fs = $('#fSelf'); if (fs) fs.onclick = () => { location.hash = `#/evento/${$('#fEv').value}?selfie=1`; };
+  }
+}
+/* 5493416561946 → +54 9 341 656-1946 (formato argentino; otros números quedan con +) */
+function fmtPhone(n) {
+  const d = digits(n), m = /^549(\d{3})(\d{3})(\d{4})$/.exec(d);
+  return m ? `+54 9 ${m[1]} ${m[2]}-${m[3]}` : '+' + d;
 }
 
-let galState = { q: '', tag: '', faceEvent: null, faceIds: null };
-async function viewEvent(id) {
+let galState = { q: '', tag: '', color: '', faceEvent: null, faceIds: null, faceN: 0 };
+async function viewEvent(id, qs = '') {
   const [ev, photos] = await Promise.all([getEvent(id), getPhotos(id)]);
   if (!ev) { $('#app').innerHTML = '<div class="wrap empty">Evento no encontrado.</div>'; return; }
-  if (galState.faceEvent !== id) { galState.faceEvent = id; galState.faceIds = null; }
+  if (galState.faceEvent !== id) { galState.faceEvent = id; galState.faceIds = null; galState.color = ''; }
+  const params = new URLSearchParams(qs);
+  if (params.has('dorsal')) galState.q = digits(params.get('dorsal'));
   const tags = [...new Set(photos.map(p => p.tag).filter(Boolean))];
   const hasBibs = photos.some(p => p.bibs && p.bibs.length);
+  const colors = BOARD_COLORS.filter(([k]) => photos.some(p => (p.colors || []).includes(k)));
   $('#app').innerHTML = `
   <div class="wrap">
     <div class="ev-head">
@@ -911,21 +1156,24 @@ async function viewEvent(id) {
       <div class="small" style="margin-top:6px"><b>${esc(priceText(SET, ev))}</b></div>
     </div>
     <div class="tools">
-      ${mod('selfie') ? '<button class="btn face" id="selfieBtn">🤳 Buscame con una selfie</button>' : ''}
+      ${mod('selfie') ? '<button class="btn face" id="selfieBtn">🤳 Buscame con selfies</button>' : ''}
       ${hasBibs ? `<div class="search">${ICON.search}<input type="text" inputmode="numeric" id="qBib" placeholder="Buscar por número de dorsal" value="${esc(galState.q)}"></div>` : ''}
       ${tags.length ? `<select id="qTag" style="flex:0 1 200px"><option value="">Todos los momentos</option>${tags.map(t => `<option ${galState.tag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
     </div>
+    ${colors.length ? `<div class="cfilter"><span class="small" style="font-weight:650">Color de tu tabla</span>
+      <div class="cdots" id="qCol">${colors.map(([k, l, hex]) => `<button class="cdot ${galState.color === k ? 'on' : ''}" data-c="${k}" style="background:${hex}" title="${l}" aria-label="${l}" aria-pressed="${galState.color === k}"></button>`).join('')}</div>
+      <span class="small muted" id="qColL">${galState.color ? colorName(galState.color) + ' · <a href="#" id="qColX">quitar</a>' : 'Es aproximado: si no te encontrás, probá con dorsal o selfie.'}</span></div>` : ''}
     <div id="faceBar"></div>
     <div class="small muted" style="margin-bottom:10px">Tocá una foto para verla en grande. Usá el círculo para sumarla a tu pedido.</div>
     <div class="gal" id="gal"></div>
     <div class="pad-cart"></div>
   </div>`;
   const draw = () => {
-    const q = digits(galState.q), t = galState.tag, fi = galState.faceIds;
-    let list = photos.filter(p => (!q || (p.bibs || []).some(b => digits(b) === q)) && (!t || p.tag === t));
+    const q = digits(galState.q), t = galState.tag, c = galState.color, fi = galState.faceIds, many = galState.faceN > 1;
+    let list = photos.filter(p => (!q || (p.bibs || []).some(b => digits(b) === q)) && (!t || p.tag === t) && (!c || (p.colors || []).includes(c)));
     if (fi) { const rank = new Map(fi.map((x, i) => [x, i])); list = list.filter(p => rank.has(p.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)); }
     const fb = $('#faceBar');
-    fb.innerHTML = fi ? `<div class="facebar"><b>🤳 ${fi.length ? `Te encontramos en ${fi.length} ${fi.length === 1 ? 'foto' : 'fotos'}` : 'No te encontramos con la selfie'}</b><span class="sp"></span>
+    fb.innerHTML = fi ? `<div class="facebar"><b>🤳 ${fi.length ? `${many ? `Con tus ${galState.faceN} selfies encontramos` : 'Te encontramos en'} ${pl(fi.length, 'foto', 'fotos')}` : `No te encontramos con ${many ? 'las selfies' : 'la selfie'}`}</b><span class="sp"></span>
       ${fi.length ? `<button class="btn sm ok" id="fAll">Agregar todas</button>` : ''}<button class="btn sm ghost" id="fClr">Ver todas las fotos</button></div>` : '';
     if (fi) {
       $('#fClr').onclick = () => { galState.faceIds = null; draw(); };
@@ -935,7 +1183,7 @@ async function viewEvent(id) {
       };
     }
     const g = $('#gal');
-    if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">${fi ? 'Probá con otra selfie (de frente, con buena luz y sin anteojos) o buscá por dorsal.' : `No encontramos fotos${q ? ' con el dorsal ' + esc(q) : ''}. Probá con otro filtro.`}</div>`; return; }
+    if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">${fi ? 'Probá sumando otra selfie (de frente, con buena luz y sin anteojos) o buscá por dorsal.' : `No encontramos fotos${q ? ' con el dorsal ' + esc(q) : ''}${c ? ' con tabla ' + esc(colorName(c).toLowerCase()) : ''}. Probá con otro filtro.`}</div>`; return; }
     g.innerHTML = list.map(p => `
       <div class="ph ${cart.ids.includes(p.id) ? 'on' : ''}" data-id="${p.id}">
         <img loading="lazy" src="${api.thumb(p)}" alt="" draggable="false">
@@ -953,44 +1201,73 @@ async function viewEvent(id) {
   };
   const qb = $('#qBib'); if (qb) qb.oninput = () => { galState.q = qb.value; draw(); };
   const qt = $('#qTag'); if (qt) qt.onchange = () => { galState.tag = qt.value; draw(); };
-  if ($('#selfieBtn')) $('#selfieBtn').onclick = () => openSelfie(ev, ids => { galState.faceIds = ids; draw(); window.scrollTo({ top: $('#faceBar').offsetTop - 70, behavior: 'smooth' }); });
+  $$('#qCol .cdot').forEach(b => b.onclick = () => { galState.color = galState.color === b.dataset.c ? '' : b.dataset.c; viewEvent(id); });
+  const cx = $('#qColX'); if (cx) cx.onclick = e => { e.preventDefault(); galState.color = ''; viewEvent(id); };
+  const selfie = () => openSelfie(ev, (ids, n) => { galState.faceIds = ids; galState.faceN = n; draw(); window.scrollTo({ top: $('#faceBar').offsetTop - 70, behavior: 'smooth' }); });
+  if ($('#selfieBtn')) $('#selfieBtn').onclick = selfie;
   draw(); updateCartUI();
+  if (params.get('selfie') === '1' && mod('selfie')) { history.replaceState(null, '', '#/evento/' + id); selfie(); }
 }
 
 function openSelfie(ev, onResult) {
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="sheet" role="dialog" aria-label="Buscar con selfie">
-    <div class="row"><h2 style="margin:0">Buscame con una selfie</h2><span class="sp"></span><button class="iconbtn" style="background:var(--bg);color:var(--ink)" id="sX" aria-label="Cerrar">✕</button></div>
-    <p class="small muted">Sacate una selfie de frente, con buena luz y sin anteojos ni gorra. Buscamos tu cara en las fotos de <b>${esc(ev.title)}</b>.</p>
-    <div class="pay small" style="margin:10px 0">🔒 <b>Tu selfie no se sube a ningún lado.</b> Se analiza en tu celular, se convierte en una huella numérica que solo se usa para esta búsqueda y no se guarda.</div>
-    <label class="switch small" style="font-weight:500;align-items:flex-start"><input type="checkbox" id="sOk" style="margin-top:2px"> <span>Acepto que se procese mi imagen facial solo para encontrar mis fotos en este evento.</span></label>
-    <img id="sPrev" class="selfie-prev hidden" alt="">
+  /* Hasta 3 selfies: la misma persona desde otro ángulo (más aciertos) o
+     varias personas (familia, amigos). Se busca cada una y se unen los
+     resultados, ordenados por la menor distancia encontrada. */
+  const MAX = 3, shots = []; // { url, desc }
+  m.innerHTML = `<div class="sheet" role="dialog" aria-label="Buscar con selfies">
+    <div class="row"><h2 style="margin:0">Buscame con selfies</h2><span class="sp"></span><button class="iconbtn" style="background:var(--bg);color:var(--ink)" id="sX" aria-label="Cerrar">✕</button></div>
+    <p class="small muted">Sacate una selfie de frente, con buena luz y sin anteojos ni gorra. Podés sumar hasta ${MAX}: tuyas desde otro ángulo para encontrar más fotos, o de quienes remaron con vos. Buscamos en las fotos de <b>${esc(ev.title)}</b>.</p>
+    <div class="pay small" style="margin:10px 0">🔒 <b>Tus selfies no se suben a ningún lado.</b> Se analizan en tu celular, se convierten en una huella numérica que solo se usa para esta búsqueda y no se guarda.</div>
+    <label class="switch small" style="font-weight:500;align-items:flex-start"><input type="checkbox" id="sOk" style="margin-top:2px"> <span>Acepto que se procesen las imágenes faciales solo para encontrar fotos en este evento, y tengo permiso de las personas que aparecen.</span></label>
+    <div class="selfies" id="sList"></div>
     <div id="sMsg" class="small" style="text-align:center;min-height:20px;margin-bottom:10px"></div>
-    <label class="btn accent block" id="sGo" style="cursor:pointer">📷 Sacar selfie o elegir foto<input type="file" id="sF" accept="image/*" capture="user" hidden></label>
+    <div style="display:grid;gap:8px">
+      <label class="btn ghost block" id="sAdd" style="cursor:pointer">📷 Sacar selfie o elegir foto<input type="file" id="sF" accept="image/*" capture="user" hidden></label>
+      <button class="btn accent block" id="sGo" disabled>Buscar mis fotos</button>
+    </div>
   </div>`;
   document.body.appendChild(m); document.body.style.overflow = 'hidden';
-  const close = () => { m.remove(); document.body.style.overflow = ''; };
+  const close = () => { shots.forEach(s => URL.revokeObjectURL(s.url)); m.remove(); document.body.style.overflow = ''; };
   $('#sX', m).onclick = close; m.onclick = e => { if (e.target === m) close(); };
   const msg = (t, bad) => { const el = $('#sMsg', m); el.textContent = t; el.style.color = bad ? 'var(--bad)' : 'var(--muted)'; };
-  const go = $('#sGo', m), fi = $('#sF', m);
-  go.addEventListener('click', e => { if (!$('#sOk', m).checked) { e.preventDefault(); msg('Primero marcá la casilla de consentimiento.', true); } });
+  const add = $('#sAdd', m), fi = $('#sF', m), go = $('#sGo', m);
+  const busy = on => { [add, go].forEach(b => { b.style.pointerEvents = on ? 'none' : ''; b.style.opacity = on ? '.5' : ''; }); };
+  const draw = () => {
+    $('#sList', m).innerHTML = shots.map((s, i) => `<div class="s"><img src="${s.url}" alt="Selfie ${i + 1}"><button class="x" data-i="${i}" aria-label="Quitar selfie ${i + 1}">✕</button></div>`).join('');
+    $$('.x', m).forEach(b => b.onclick = () => { URL.revokeObjectURL(shots[+b.dataset.i].url); shots.splice(+b.dataset.i, 1); draw(); });
+    add.firstChild.textContent = shots.length ? `📷 Sumar otra selfie (${shots.length} de ${MAX})` : '📷 Sacar selfie o elegir foto';
+    add.classList.toggle('hidden', shots.length >= MAX);
+    go.disabled = !shots.length;
+    go.textContent = shots.length > 1 ? `Buscar con ${shots.length} selfies` : 'Buscar mis fotos';
+  };
+  add.addEventListener('click', e => { if (!$('#sOk', m).checked) { e.preventDefault(); msg('Primero marcá la casilla de consentimiento.', true); } });
   FACE.nets(['tinyFaceDetector', 'faceLandmark68Net', 'faceRecognitionNet']).catch(() => {}); // precarga mientras lee
   fi.onchange = async () => {
-    const file = fi.files[0]; if (!file) return;
-    const url = URL.createObjectURL(file); const pv = $('#sPrev', m); pv.src = url; pv.classList.remove('hidden');
-    go.style.pointerEvents = 'none'; go.style.opacity = '.5';
+    const file = fi.files[0]; fi.value = ''; if (!file) return;
+    const url = URL.createObjectURL(file);
+    busy(true);
     try {
       msg('Preparando el reconocimiento (la primera vez tarda unos segundos)…');
       const src = await decodeFile(file);
-      msg('Analizando tu cara…');
+      msg('Analizando la cara…');
       const desc = await FACE.selfie(src); if (src.close) src.close();
-      if (!desc) throw new Error('No encontramos una cara en la foto. Probá de frente, más cerca y con buena luz.');
-      msg('Buscando en las fotos del evento…');
-      const res = await api.matchFaces(ev.id, desc);
-      close(); onResult(res.map(r => r.photo_id));
-    } catch (e) { console.error(e); msg(e.message, true); go.style.pointerEvents = ''; go.style.opacity = ''; fi.value = ''; }
-    finally { URL.revokeObjectURL(url); }
+      if (!desc) throw new Error('No encontramos una cara en esa foto. Probá de frente, más cerca y con buena luz.');
+      shots.push({ url, desc }); draw();
+      msg(shots.length < MAX ? 'Listo. Podés buscar o sumar otra selfie.' : 'Listo. Ya podés buscar.');
+    } catch (e) { console.error(e); URL.revokeObjectURL(url); msg(e.message, true); }
+    finally { busy(false); }
   };
+  go.onclick = async () => {
+    busy(true); msg('Buscando en las fotos del evento…');
+    try {
+      const best = new Map();
+      for (const s of shots) for (const r of await api.matchFaces(ev.id, s.desc)) if (!best.has(r.photo_id) || best.get(r.photo_id) > r.distance) best.set(r.photo_id, r.distance);
+      const ids = [...best].sort((a, b) => a[1] - b[1]).map(([pid]) => pid), n = shots.length;
+      close(); onResult(ids, n);
+    } catch (e) { console.error(e); msg(e.message, true); busy(false); }
+  };
+  draw();
 }
 
 function openLightbox(ev, list, idx, onClose) {
@@ -1601,14 +1878,16 @@ async function adminEvent(id) {
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h3 style="margin:0">${photos.length} fotos</h3><span class="sp"></span>
         ${photos.some(p => !p.faces_indexed) ? `<button class="btn sm" id="idx">🤳 Detectar caras (${photos.filter(p => !p.faces_indexed).length} pendientes)</button>` : ''}
+        ${photos.some(p => !(p.colors || []).length) ? `<button class="btn sm" id="cidx">🎨 Detectar colores de tabla (${photos.filter(p => !(p.colors || []).length).length} sin color)</button>` : ''}
         <a class="btn sm ghost" href="#/evento/${ev.id}" target="_blank">Ver como cliente</a></div>
       <div id="idxS" class="hidden"><div class="progress"><i id="idxP"></i></div><div class="small muted" id="idxT"></div></div>
-      <p class="small muted" style="margin-top:0">Cargá los dorsales separados por coma (ej: <code>112, 140</code>). Se guarda solo al salir del campo.</p>
+      <p class="small muted" style="margin-top:0">Cargá los dorsales separados por coma (ej: <code>112, 140</code>). Se guarda solo al salir del campo. Los colores de tabla se detectan solos al subir y son aproximados: tocá un color para marcarlo o desmarcarlo (blanco y negro van siempre a mano).</p>
       <div class="aph">${photos.map(p => `
         <div class="it" data-id="${p.id}"><img src="${api.thumb(p)}" alt="" loading="lazy">
           <div class="b">
             <input type="text" data-k="bibs" inputmode="numeric" placeholder="Dorsales" value="${esc((p.bibs || []).join(', '))}">
             <input type="text" data-k="tag" placeholder="Etiqueta" value="${esc(p.tag || '')}">
+            <div class="cdots sm">${BOARD_COLORS.map(([k, l, hex]) => `<button type="button" class="cdot ${(p.colors || []).includes(k) ? 'on' : ''}" data-c="${k}" style="background:${hex}" title="${l}" aria-label="${l}"></button>`).join('')}</div>
             <div class="row"><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.faces_indexed ? `🙂 ${p.faces_count ?? 0} · ` : ''}${esc(p.file_name || '')}</span>
             <button class="btn sm ghost" data-cov title="Usar como portada">★</button><button class="btn sm ghost" data-del title="Eliminar">🗑</button></div>
           </div></div>`).join('')}</div>
@@ -1624,6 +1903,11 @@ async function adminEvent(id) {
     $$('input', it).forEach(inp => inp.onchange = async () => {
       const patch = inp.dataset.k === 'bibs' ? { bibs: inp.value.split(/[,\s]+/).map(digits).filter(Boolean) } : { tag: inp.value.trim() || null };
       await api.updatePhoto(p.id, patch); Object.assign(p, patch); toast('Guardado', 1200);
+    });
+    $$('.cdot', it).forEach(b => b.onclick = async () => {
+      const k = b.dataset.c, cur = p.colors || [], colors = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k];
+      try { await api.updatePhoto(p.id, { colors }); p.colors = colors; b.classList.toggle('on', colors.includes(k)); toast(`${colorName(k)} ${colors.includes(k) ? 'marcado' : 'quitado'}`, 1200); }
+      catch (e) { toast(e.message); }
     });
     $('[data-del]', it).onclick = async () => { if (!confirm('¿Eliminar esta foto?')) return; await api.deletePhoto(p); it.remove(); delete phCache[id]; };
     $('[data-cov]', it).onclick = async () => { await api.saveEvent({ ...ev, cover_path: p.thumb_path || null, cover_id: p.id }); ev.cover_path = p.thumb_path; ev.cover_id = p.id; delete evCache[id]; toast('Portada actualizada'); };
@@ -1669,6 +1953,19 @@ async function adminEvent(id) {
       done++; upd();
     }
     toast(`Listo: ${faces} caras en ${done - fail} fotos`, 3500); adminEvent(id);
+  };
+  const cidx = $('#cidx'); if (cidx) cidx.onclick = async () => {
+    const pend = photos.filter(p => !(p.colors || []).length);
+    cidx.disabled = true; $('#idxS').classList.remove('hidden');
+    let done = 0, found = 0, fail = 0;
+    const upd = () => { $('#idxP').style.width = (done / pend.length * 100) + '%'; $('#idxT').textContent = `${done} de ${pend.length} fotos · ${found} con color${fail ? ` · ${fail} con error` : ''}…`; };
+    upd();
+    for (const p of pend) { // con la miniatura alcanza para el color
+      try { const src = await api.thumbImage(p); const colors = detectColors(src); if (src.close) src.close(); if (colors.length) { await api.updatePhoto(p.id, { colors }); found++; } }
+      catch (ex) { console.error(ex); fail++; }
+      done++; upd();
+    }
+    delete phCache[id]; toast(`Listo: ${found} de ${pend.length} fotos con color detectado`, 3500); adminEvent(id);
   };
 }
 
@@ -1843,13 +2140,24 @@ async function adminSettings(pane) {
       ${s.logo_url ? '<button type="button" class="btn sm ghost" id="logoX">Quitar</button>' : ''}</div>
     <p class="small muted" style="margin-top:-6px">Ideal: PNG con fondo transparente.</p>
     <div class="colorrow">
-      <label><input type="color" name="color_primary" value="${esc(s.color_primary || '#0b2540')}"> Color principal</label>
-      <label><input type="color" name="color_accent" value="${esc(s.color_accent || '#ff5a36')}"> Color de acento</label>
+      <label><input type="color" name="color_primary" value="${esc(s.color_primary || '#08182c')}"> Color principal</label>
+      <label><input type="color" name="color_accent" value="${esc(s.color_accent || '#1f7ae6')}"> Color de acento</label>
     </div>
     <div class="grid2">${fld('site_name', 'Nombre de la marca')}${fld('watermark_text', 'Texto de marca de agua', 'text', '© ' + (s.site_name || ''))}</div>
     <label class="f"><span>Frase de portada</span><textarea name="tagline" rows="2">${esc(s.tagline || '')}</textarea></label>
     <div class="grid2">${fld('instagram', 'Instagram (usuario)')}${fld('whatsapp', 'WhatsApp (con 549…)', 'tel', '5493416561946')}</div>
     ${fld('youtube', 'Canal de YouTube (URL)', 'url')}
+    <h3 style="margin-top:10px">Portada</h3>
+    <div class="brandprev">${s.hero_url ? `<img src="${esc(s.hero_url)}" alt="Foto de portada" style="height:72px;max-width:200px;object-fit:cover;padding:0">` : '<span class="small muted">Sin foto: se usa la primera foto de la última galería</span>'}
+      <label class="btn sm ghost" style="cursor:pointer">Subir foto de portada<input type="file" id="heroF" accept="image/*" hidden></label>
+      ${s.hero_url ? '<button type="button" class="btn sm ghost" id="heroX">Quitar</button>' : ''}</div>
+    <p class="small muted" style="margin-top:-6px">Va a pantalla completa: elegí una horizontal, con la acción al centro.</p>
+    <label class="f"><span>Título grande (la segunda línea sale resaltada)</span><textarea name="hero_title" rows="2">${esc(s.hero_title || HERO_TITLE_DEFAULT)}</textarea></label>
+    <label class="f"><span>Epígrafe de la foto (opcional: evento, fecha, cámara…)</span><textarea name="hero_caption" rows="3" placeholder="Copa Ríos del Litoral · Santa Fe&#10;Nikon D7100 · 70 mm · 1/640 s">${esc(s.hero_caption || '')}</textarea></label>
+    <h3 style="margin-top:10px">Trabajos (portfolio)</h3>
+    <p class="small muted" style="margin-top:-4px">Tus mejores fotos para la sección "Desde el agua" de la portada. Si no cargás ninguna, la sección no aparece.</p>
+    <div class="pickgrid" style="margin-bottom:10px">${(s.portfolio || []).map((u, i) => `<div class="ph" style="cursor:default"><img src="${esc(u)}" alt=""><button type="button" class="x" data-pf="${i}" aria-label="Quitar" style="position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">✕</button></div>`).join('')}</div>
+    <label class="btn sm ghost" style="cursor:pointer;margin-bottom:12px">+ Sumar fotos<input type="file" id="pfF" accept="image/*" multiple hidden></label>
     <h3 style="margin-top:10px">Quién soy</h3>
     <div class="teaser" style="margin-bottom:12px">${s.about_photo_url ? `<img src="${esc(s.about_photo_url)}" alt="">` : `<div class="ph">${esc((s.site_name || 'F')[0])}</div>`}
       <label class="btn sm ghost" style="cursor:pointer">Subir foto de perfil<input type="file" id="aboutF" accept="image/*" hidden></label></div>
@@ -1868,7 +2176,7 @@ async function adminSettings(pane) {
   </form>`;
   $('#stf').onsubmit = async e => {
     e.preventDefault(); const f = e.target, o = {};
-    ['site_name', 'watermark_text', 'tagline', 'instagram', 'whatsapp', 'youtube', 'alias', 'cbu', 'titular', 'about_title', 'about_tags', 'about_text', 'color_primary', 'color_accent', 'faq'].forEach(k => o[k] = f[k].value.trim() || null);
+    ['site_name', 'watermark_text', 'tagline', 'instagram', 'whatsapp', 'youtube', 'alias', 'cbu', 'titular', 'about_title', 'about_tags', 'about_text', 'color_primary', 'color_accent', 'faq', 'hero_title', 'hero_caption'].forEach(k => o[k] = f[k].value.trim() || null);
     o.whatsapp = o.whatsapp ? digits(o.whatsapp) : null;
     MODULES.forEach(([k]) => o['mod_' + k] = f['mod_' + k].checked);
     ['price_photo', 'pack_size', 'pack_price'].forEach(k => o[k] = f[k].value === '' ? (k === 'price_photo' ? 0 : null) : +f[k].value);
@@ -1886,6 +2194,18 @@ async function adminSettings(pane) {
   $('#logoF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'logo', 'logo_url', 512, 'image/png');
   $('#aboutF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'about', 'about_photo_url', 1000, 'image/jpeg');
   const lx = $('#logoX'); if (lx) lx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ logo_url: null }) || { logo_url: null }) }; renderChrome(); adminSettings(pane); };
+  $('#heroF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'hero', 'hero_url', 2200, 'image/jpeg');
+  const hx = $('#heroX'); if (hx) hx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ hero_url: null }) || { hero_url: null }) }; adminSettings(pane); };
+  const savePf = async list => { SET = { ...SET, ...(await api.saveSettings({ portfolio: list }) || { portfolio: list }) }; adminSettings(pane); };
+  $$('[data-pf]', pane).forEach(b => b.onclick = () => savePf((SET.portfolio || []).filter((_, i) => i !== +b.dataset.pf)));
+  $('#pfF').onchange = async e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    try {
+      const urls = [];
+      for (const [i, file] of files.entries()) { toast(`Subiendo ${i + 1} de ${files.length}…`); urls.push(await api.uploadBrand(await resizeImage(file, 1400, 'image/jpeg'), 'portfolio')); }
+      await savePf([...(SET.portfolio || []), ...urls]); toast('Fotos sumadas');
+    } catch (ex) { toast(ex.message); }
+  };
 }
 
 /* =====================================================================
@@ -1899,12 +2219,12 @@ async function route() {
   const [path, qs] = raw.split('?');
   const parts = path.split('/').filter(Boolean);
   window.scrollTo(0, 0);
-  document.body.classList.remove('has-bar');
+  document.body.classList.remove('has-bar', 'home');
   $('#app').innerHTML = '<div class="spin"></div>';
   renderNav(); updateCartUI();
   try {
     if (!parts.length) await viewHome();
-    else if (parts[0] === 'evento' && parts[1]) await viewEvent(parts[1]);
+    else if (parts[0] === 'evento' && parts[1]) await viewEvent(parts[1], qs);
     else if (parts[0] === 'carrito') await viewCart();
     else if (parts[0] === 'pedido' && parts[1]) await viewOrder(parts[1], /nuevo=1/.test(qs || ''));
     else if (parts[0] === 'vivo') await viewLive();

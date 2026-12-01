@@ -46,6 +46,15 @@ alter table settings add column if not exists about_text text default
 
 -- Chat de ayuda: si queda vacío, la web usa las preguntas por defecto
 alter table settings add column if not exists faq text;
+
+-- Portada y portfolio (Panel → Ajustes → Portada / Trabajos)
+alter table settings add column if not exists hero_url text;
+alter table settings add column if not exists hero_title text default E'Tu remada,
+en foto.';
+alter table settings add column if not exists hero_caption text;
+alter table settings add column if not exists portfolio text[] not null default '{}';
+alter table settings alter column color_primary set default '#08182c';
+alter table settings alter column color_accent set default '#1f7ae6';
 alter table settings alter column whatsapp set default '5493416561946';
 update settings set whatsapp = '5493416561946' where id = 1 and (whatsapp is null or whatsapp = '');
 
@@ -89,6 +98,9 @@ create index if not exists photos_event_idx on photos (event_id, sort);
 create index if not exists photos_bibs_idx on photos using gin (bibs);
 alter table photos add column if not exists faces_indexed boolean not null default false;
 alter table photos add column if not exists faces_count int;
+-- Colores de tabla detectados al subir (aproximados, editables en el panel)
+alter table photos add column if not exists colors text[] not null default '{}';
+create index if not exists photos_colors_idx on photos using gin (colors);
 
 -- ---------- Caras (reconocimiento facial) ----------
 -- Un descriptor de 128 números por cara detectada (modelo face-api).
