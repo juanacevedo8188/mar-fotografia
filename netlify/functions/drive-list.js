@@ -1,7 +1,7 @@
 // GET /.netlify/functions/drive-list?folder=<link o id de la carpeta>
 // Solo para el admin. Lista una carpeta de Drive compartida como "Cualquier
 // persona con el enlace": nombre, fotos y subcarpetas. Las fotos después las
-// baja el navegador directo de drive.usercontent.google.com (permite CORS).
+// baja el navegador directo de lh3.googleusercontent.com (permite CORS).
 const { json, isAdmin } = require('../lib/supa');
 
 const ENTRY = /<div class="flip-entry" id="entry-([\w-]+)"[\s\S]*?<a href="([^"]+)"[\s\S]*?\/type\/([^"]+)"[\s\S]*?class="flip-entry-title">([^<]*)</g;

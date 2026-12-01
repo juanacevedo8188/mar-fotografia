@@ -824,8 +824,8 @@ const liveApi = {
     const r = await fetch('/.netlify/functions/drive-list?folder=' + encodeURIComponent(link), { headers: { Authorization: 'Bearer ' + sb.token } });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo leer la carpeta'); return j;
   },
-  async driveFile(f) {
-    const r = await fetch(`https://drive.usercontent.google.com/download?id=${f.id}&export=download`);
+  async driveFile(f) { // "=s0" = archivo original; esta dirección sí permite que la baje el navegador
+    const r = await fetch(`https://lh3.googleusercontent.com/d/${f.id}=s0`);
     if (!r.ok) throw new Error(`Drive no dejó bajar ${f.name} (${r.status})`);
     const b = await r.blob();
     if (!/^image\//.test(b.type)) throw new Error(`Drive no devolvió una imagen para ${f.name}`);
