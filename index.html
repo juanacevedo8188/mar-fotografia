@@ -575,35 +575,68 @@ const BIB = {
 };
 
 /* ---------- Colores de tabla ----------
-   Detección aproximada: se reduce la foto a ~120 px, se descarta el cuarto de
-   arriba (cielo y edificios) y se cuentan los píxeles bien saturados por tono.
-   Un color entra si ocupa más del 2,5 % de lo analizado (máx. 3 colores).
+   Se buscan TABLAS, no colores sueltos. En la foto reducida a 200 px se marcan
+   los píxeles bien saturados por tono y se arman manchas conectadas. Una mancha
+   cuenta como tabla si es alargada: con los momentos de segundo orden
+   (λ₁ ≥ λ₂ de la covarianza de sus píxeles) se pide √(λ₁/λ₂) ≥ 2,6 y un largo
+   4·√λ₁ de al menos 12 % del ancho. Así se descartan boyas, remeras y chalecos.
+   - Rojo, naranja y amarillo se unen en una sola mancha (una boya amarilla con
+     la base naranja es UNA mancha triangular, no una franja naranja), y esas
+     manchas cálidas tienen que estar acostadas (≤ 40°): una pierna o un brazo
+     bronceado es una mancha cálida parada.
+   - Se ignora el 20 % de arriba (cielo, edificios, banderas). Máx. 3 colores.
    Blanco y negro no se detectan solos: se marcan a mano en el panel. */
 const BOARD_COLORS = [
   ['rojo', 'Rojo', '#d83a34'], ['naranja', 'Naranja', '#f07a22'], ['amarillo', 'Amarillo', '#f2c230'],
-  ['verde', 'Verde', '#2fa860'], ['celeste', 'Celeste', '#3db7e8'], ['azul', 'Azul', '#2457c5'],
+  ['verde', 'Verde', '#2fa860'], ['azul', 'Azul / celeste', '#2f7fd6'],
   ['violeta', 'Violeta / rosa', '#b04fc8'], ['blanco', 'Blanco', '#f4f4f4'], ['negro', 'Negro', '#1d1d1d']
 ];
 const colorName = k => (BOARD_COLORS.find(c => c[0] === k) || [k, k])[1];
+const COLOR_KEYS = ['rojo', 'naranja', 'amarillo', 'verde', 'azul', 'violeta'], WARM = 3; // los 3 primeros son cálidos
+function boardColorsFromPixels(d, W, H) { // d: RGBA o RGB plano, de W×H
+  const step = d.length / (W * H), lab = new Int8Array(W * H).fill(-1);
+  for (let i = 0; i < W * H; i++) {
+    const r = d[i * step] / 255, g = d[i * step + 1] / 255, b = d[i * step + 2] / 255, mx = Math.max(r, g, b), ch = mx - Math.min(r, g, b);
+    const sat = mx ? ch / mx : 0;
+    if (mx < .3 || sat < .45) continue;
+    let hue = mx === r ? 60 * (((g - b) / ch) % 6) : mx === g ? 60 * ((b - r) / ch + 2) : 60 * ((r - g) / ch + 4);
+    if (hue < 0) hue += 360;
+    const k = hue < 12 || hue >= 340 ? 0 : hue < 38 ? 1 : hue < 65 ? 2 : hue < 165 ? 3 : hue < 255 ? 4 : 5;
+    if (k <= 1 && sat < .6) continue; // la piel es naranja/rojiza poco saturada
+    lab[i] = k;
+  }
+  const y0 = Math.floor(H * .2), seen = new Uint8Array(W * H), found = new Array(6).fill(0), stack = [];
+  for (let start = y0 * W; start < W * H; start++) {
+    const k0 = lab[start]; if (k0 < 0 || seen[start]) continue;
+    const warm = k0 < WARM, same = k => warm ? k >= 0 && k < WARM : k === k0;
+    const pts = []; seen[start] = 1; stack.push(start);
+    while (stack.length) {
+      const i = stack.pop(); pts.push(i);
+      const x = i % W, y = (i - x) / W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, j = ny * W + nx;
+        if (ny >= y0 && ny < H && nx >= 0 && nx < W && !seen[j] && same(lab[j])) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    const n = pts.length; if (n < W * H * .0015) continue;
+    let mx = 0, my = 0; for (const i of pts) { mx += i % W; my += (i / W) | 0; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (const i of pts) { const dx = i % W - mx, dy = ((i / W) | 0) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    sxx /= n; syy /= n; sxy /= n;
+    const t = Math.sqrt(((sxx - syy) / 2) ** 2 + sxy ** 2), l1 = (sxx + syy) / 2 + t, l2 = Math.max(1e-6, (sxx + syy) / 2 - t);
+    if (Math.sqrt(l1 / l2) < 2.6 || 4 * Math.sqrt(l1) < W * .12) continue;
+    if (warm && Math.abs(0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI) > 40) continue;
+    const cnt = new Array(6).fill(0); for (const i of pts) cnt[lab[i]]++;
+    found[cnt.indexOf(Math.max(...cnt))] += n; // el color que más ocupa la mancha
+  }
+  return found.map((v, k) => [k, v]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => COLOR_KEYS[k]);
+}
 function detectColors(src) {
-  const s = Math.min(1, 120 / Math.max(src.width, src.height));
+  const s = Math.min(1, 200 / Math.max(src.width, src.height));
   const w = Math.max(1, Math.round(src.width * s)), h = Math.max(1, Math.round(src.height * s));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
-  const y0 = Math.floor(h * .25), d = x.getImageData(0, y0, w, h - y0).data, cnt = {};
-  let n = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
-    n++;
-    const sat = mx ? ch / mx : 0;
-    if (mx < .35 || sat < .5) continue;
-    let hue = ch === 0 ? 0 : mx === r ? 60 * (((g - b) / ch) % 6) : mx === g ? 60 * ((b - r) / ch + 2) : 60 * ((r - g) / ch + 4);
-    if (hue < 0) hue += 360;
-    const k = hue < 12 || hue >= 340 ? 'rojo' : hue < 38 ? 'naranja' : hue < 65 ? 'amarillo' : hue < 165 ? 'verde' : hue < 205 ? 'celeste' : hue < 255 ? 'azul' : 'violeta';
-    if ((k === 'rojo' || k === 'naranja') && sat < .6) continue; // la piel es naranja/rojiza poco saturada
-    cnt[k] = (cnt[k] || 0) + 1;
-  }
-  return Object.entries(cnt).filter(([, v]) => v / n > .025).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+  return boardColorsFromPixels(x.getImageData(0, 0, w, h).data, w, h);
 }
 async function makeVersions(file, wm, faceOpts, readBibs) {
   const src = await decodeFile(file);

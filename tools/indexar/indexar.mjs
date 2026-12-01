@@ -75,23 +75,50 @@ async function detectFaces(img, tiles) {
   return found;
 }
 
-/* ---------- colores de tabla: igual que detectColors() ---------- */
-function detectColors(img) {
-  const s = fit(img, 120), [h, w] = s.shape, y0 = Math.floor(h * .25);
-  const d = tf.slice(s, [y0, 0, 0], [h - y0, w, 3]).dataSync(); s.dispose();
-  const cnt = {}; let n = 0;
-  for (let i = 0; i < d.length; i += 3) {
-    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), chr = mx - mn;
-    n++;
-    const sat = mx ? chr / mx : 0;
-    if (mx < .35 || sat < .5) continue;
-    let hue = chr === 0 ? 0 : mx === r ? 60 * (((g - b) / chr) % 6) : mx === g ? 60 * ((b - r) / chr + 2) : 60 * ((r - g) / chr + 4);
+/* ---------- colores de tabla: misma lógica que boardColorsFromPixels() de index.html ----------
+   (copiada tal cual; si se cambia allá, cambiarla acá) */
+const COLOR_KEYS = ['rojo', 'naranja', 'amarillo', 'verde', 'azul', 'violeta'], WARM = 3; // los 3 primeros son cálidos
+function boardColorsFromPixels(d, W, H) { // d: RGBA o RGB plano, de W×H
+  const step = d.length / (W * H), lab = new Int8Array(W * H).fill(-1);
+  for (let i = 0; i < W * H; i++) {
+    const r = d[i * step] / 255, g = d[i * step + 1] / 255, b = d[i * step + 2] / 255, mx = Math.max(r, g, b), ch = mx - Math.min(r, g, b);
+    const sat = mx ? ch / mx : 0;
+    if (mx < .3 || sat < .45) continue;
+    let hue = mx === r ? 60 * (((g - b) / ch) % 6) : mx === g ? 60 * ((b - r) / ch + 2) : 60 * ((r - g) / ch + 4);
     if (hue < 0) hue += 360;
-    const k = hue < 12 || hue >= 340 ? 'rojo' : hue < 38 ? 'naranja' : hue < 65 ? 'amarillo' : hue < 165 ? 'verde' : hue < 205 ? 'celeste' : hue < 255 ? 'azul' : 'violeta';
-    if ((k === 'rojo' || k === 'naranja') && sat < .6) continue;
-    cnt[k] = (cnt[k] || 0) + 1;
+    const k = hue < 12 || hue >= 340 ? 0 : hue < 38 ? 1 : hue < 65 ? 2 : hue < 165 ? 3 : hue < 255 ? 4 : 5;
+    if (k <= 1 && sat < .6) continue; // la piel es naranja/rojiza poco saturada
+    lab[i] = k;
   }
-  return Object.entries(cnt).filter(([, v]) => v / n > .025).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+  const y0 = Math.floor(H * .2), seen = new Uint8Array(W * H), found = new Array(6).fill(0), stack = [];
+  for (let start = y0 * W; start < W * H; start++) {
+    const k0 = lab[start]; if (k0 < 0 || seen[start]) continue;
+    const warm = k0 < WARM, same = k => warm ? k >= 0 && k < WARM : k === k0;
+    const pts = []; seen[start] = 1; stack.push(start);
+    while (stack.length) {
+      const i = stack.pop(); pts.push(i);
+      const x = i % W, y = (i - x) / W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, j = ny * W + nx;
+        if (ny >= y0 && ny < H && nx >= 0 && nx < W && !seen[j] && same(lab[j])) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    const n = pts.length; if (n < W * H * .0015) continue;
+    let mx = 0, my = 0; for (const i of pts) { mx += i % W; my += (i / W) | 0; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (const i of pts) { const dx = i % W - mx, dy = ((i / W) | 0) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    sxx /= n; syy /= n; sxy /= n;
+    const t = Math.sqrt(((sxx - syy) / 2) ** 2 + sxy ** 2), l1 = (sxx + syy) / 2 + t, l2 = Math.max(1e-6, (sxx + syy) / 2 - t);
+    if (Math.sqrt(l1 / l2) < 2.6 || 4 * Math.sqrt(l1) < W * .12) continue;
+    if (warm && Math.abs(0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI) > 40) continue;
+    const cnt = new Array(6).fill(0); for (const i of pts) cnt[lab[i]]++;
+    found[cnt.indexOf(Math.max(...cnt))] += n; // el color que más ocupa la mancha
+  }
+  return found.map((v, k) => [k, v]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => COLOR_KEYS[k]);
+}
+function detectColors(img) {
+  const s = fit(img, 200), [h, w] = s.shape, d = s.dataSync(); s.dispose();
+  return boardColorsFromPixels(d, w, h);
 }
 
 /* ---------- dorsales: igual que BIB.detect() ---------- */
