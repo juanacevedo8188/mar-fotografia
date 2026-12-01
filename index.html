@@ -522,6 +522,41 @@ async function decodeFile(file) {
   }
   const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode(); return img;
 }
+/* ---------- Dorsales (lectura de números, Tesseract.js, carga diferida) ----------
+   Se lee la foto reducida a 2000 px buscando solo dígitos en "texto disperso".
+   Un número cuenta como dorsal si: tiene 1 a 4 cifras, confianza ≥ 80 (≥ 97 si
+   es de una sola cifra: los dígitos sueltos suelen ser ruido), mide al menos
+   1,2 % del alto de la foto y no parece un año (19xx / 20xx, como el "2024" de
+   los logos). Máximo 4 por foto. Lee bien números impresos (pecheras, calcos);
+   los escritos a mano sobre la piel casi nunca. Si no lee nada, no carga nada. */
+const BIB = {
+  SRC: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  _w: null,
+  worker() {
+    if (!this._w) this._w = (async () => {
+      if (!window.Tesseract) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = this.SRC; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el lector de dorsales')); document.head.appendChild(s); });
+      const w = await Tesseract.createWorker('eng');
+      await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '11' });
+      return w;
+    })().catch(e => { this._w = null; throw e; });
+    return this._w;
+  },
+  async detect(src) {
+    const s = Math.min(1, 2000 / Math.max(src.width, src.height));
+    const c = document.createElement('canvas'); c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const { data } = await (await this.worker()).recognize(c);
+    const out = [];
+    for (const w of data.words || []) {
+      const t = (w.text || '').replace(/\D/g, ''), h = w.bbox.y1 - w.bbox.y0;
+      if (!t || t.length > 4 || /^(19|20)\d\d$/.test(t) || h < c.height * .012) continue;
+      if (w.confidence < (t.length === 1 ? 97 : 80) || out.includes(t)) continue;
+      out.push(t);
+    }
+    return out.slice(0, 4);
+  }
+};
+
 /* ---------- Colores de tabla ----------
    Detección aproximada: se reduce la foto a ~120 px, se descarta el cuarto de
    arriba (cielo y edificios) y se cuentan los píxeles bien saturados por tono.
@@ -553,15 +588,16 @@ function detectColors(src) {
   }
   return Object.entries(cnt).filter(([, v]) => v / n > .025).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
 }
-async function makeVersions(file, wm, faceOpts) {
+async function makeVersions(file, wm, faceOpts, readBibs) {
   const src = await decodeFile(file);
   const thumb = await renderTo(src, 640, wm, .7);
   const preview = await renderTo(src, 1400, wm, .74);
-  let faces = null, colors = [];
+  let faces = null, colors = [], bibs = null;
   if (faceOpts) { try { faces = await FACE.detectAll(src, faceOpts); } catch (e) { console.error('faces', e); } }
+  if (readBibs) { try { bibs = await BIB.detect(src); } catch (e) { console.error('bibs', e); } }
   try { colors = detectColors(src); } catch (e) { console.error('colors', e); }
   if (src.close) src.close();
-  return { thumb, preview, faces, colors };
+  return { thumb, preview, faces, colors, bibs };
 }
 
 /* =====================================================================
@@ -745,8 +781,8 @@ const liveApi = {
     await sb.upload('originals', `${base}.${ext}`, file);
     const [p] = await sb.q('photos', { method: 'POST', body: JSON.stringify({
       id, event_id: eid, thumb_path: base + '_t.jpg', preview_path: base + '_p.jpg', original_path: `${base}.${ext}`,
-      file_name: file.name, bibs: meta.bibs, tag: meta.tag || null, sort: meta.sort, taken_at: new Date(file.lastModified).toISOString(),
-      colors: v.colors || []
+      file_name: file.name, bibs: [...new Set([...meta.bibs, ...(v.bibs || [])])], tag: meta.tag || null, sort: meta.sort, taken_at: new Date(file.lastModified).toISOString(),
+      colors: v.colors || [], bibs_indexed: !!v.bibs
     }) });
     if (v.faces) await this.saveFaces(p, v.faces);
     return p;
@@ -863,7 +899,7 @@ const demo = (() => {
     async saveEvent(e) { if (e.id) { Object.assign(E.find(x => x.id === e.id), e); return e; } const n = { ...e, id: uid() }; E.push(n); return n; },
     async deleteEvent(e) { E.splice(E.findIndex(x => x.id === e.id), 1); for (let i = P.length - 1; i >= 0; i--) if (P[i].event_id === e.id) P.splice(i, 1); },
     async addPhoto(eid, file, v, meta) {
-      const p = { id: uid(), event_id: eid, blob: { thumb: v.thumb, preview: v.preview, file }, bibs: meta.bibs, tag: meta.tag, sort: meta.sort, file_name: file.name, colors: v.colors || [] };
+      const p = { id: uid(), event_id: eid, blob: { thumb: v.thumb, preview: v.preview, file }, bibs: [...new Set([...meta.bibs, ...(v.bibs || [])])], bibs_indexed: !!v.bibs, tag: meta.tag, sort: meta.sort, file_name: file.name, colors: v.colors || [] };
       P.push(p); if (v.faces) await this.saveFaces(p, v.faces); return p;
     },
     async saveFaces(p, faces) { const x = P.find(q => q.id === p.id) || p; x.faces = faces; x.faces_indexed = p.faces_indexed = true; x.faces_count = p.faces_count = faces.length; },
@@ -1871,6 +1907,7 @@ async function adminEvent(id) {
       </div>
       <label class="switch small"><input type="checkbox" id="upFace" checked> Detectar caras para la búsqueda por selfie</label>
       <label class="switch small"><input type="checkbox" id="upTiles" ${ev.kind !== 'evento' ? 'checked' : ''}> Buscar también caras chicas/lejanas (más preciso, ~3× más lento)</label>
+      <label class="switch small"><input type="checkbox" id="upBibs" ${ev.kind !== 'evento' ? 'checked' : ''}> Leer dorsales automáticamente (números en brazos, pecheras o tablas)</label>
       <label class="btn accent" style="cursor:pointer">📤 Elegir fotos<input type="file" id="upF" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
       <div id="upS" class="hidden"><div class="progress"><i id="upP"></i></div><div class="small muted" id="upT"></div></div>
     </div>
@@ -1878,6 +1915,7 @@ async function adminEvent(id) {
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h3 style="margin:0">${photos.length} fotos</h3><span class="sp"></span>
         ${photos.some(p => !p.faces_indexed) ? `<button class="btn sm" id="idx">🤳 Detectar caras (${photos.filter(p => !p.faces_indexed).length} pendientes)</button>` : ''}
+        ${photos.some(p => !p.bibs_indexed) ? `<button class="btn sm" id="bidx">🔢 Leer dorsales (${photos.filter(p => !p.bibs_indexed).length} pendientes)</button>` : ''}
         ${photos.some(p => !(p.colors || []).length) ? `<button class="btn sm" id="cidx">🎨 Detectar colores de tabla (${photos.filter(p => !(p.colors || []).length).length} sin color)</button>` : ''}
         <a class="btn sm ghost" href="#/evento/${ev.id}" target="_blank">Ver como cliente</a></div>
       <div id="idxS" class="hidden"><div class="progress"><i id="idxP"></i></div><div class="small muted" id="idxT"></div></div>
@@ -1917,8 +1955,10 @@ async function adminEvent(id) {
     if (!files.length) return;
     const tag = $('#upTag').value.trim(), bibs = $('#upBib').value.split(/[,\s]+/).map(digits).filter(Boolean);
     const faceOpts = $('#upFace').checked ? { tiles: $('#upTiles').checked } : null;
+    let readBibs = $('#upBibs').checked;
     $('#upS').classList.remove('hidden');
     if (faceOpts) { $('#upT').textContent = 'Cargando el detector de caras…'; try { await FACE.nets(['ssdMobilenetv1', 'faceLandmark68Net', 'faceRecognitionNet']); } catch (ex) { toast(ex.message); } }
+    if (readBibs) { $('#upT').textContent = 'Cargando el lector de dorsales…'; try { await BIB.worker(); } catch (ex) { toast(ex.message); readBibs = false; } }
     let done = 0, fail = 0, first = null; const start = photos.length, total = files.length;
     const upd = () => { $('#upP').style.width = (done / total * 100) + '%'; $('#upT').textContent = `${done} de ${total} subidas${fail ? ` · ${fail} con error` : ''}… no cierres esta pestaña.`; };
     upd();
@@ -1927,7 +1967,7 @@ async function adminEvent(id) {
       while (next < files.length) {
         const i = next++, file = files[i];
         try {
-          const v = await makeVersions(file, wmText(), faceOpts);
+          const v = await makeVersions(file, wmText(), faceOpts, readBibs);
           const p = await api.addPhoto(id, file, v, { tag, bibs, sort: start + i });
           if (!first) first = p;
         } catch (ex) { console.error(ex); fail++; }
@@ -1953,6 +1993,25 @@ async function adminEvent(id) {
       done++; upd();
     }
     toast(`Listo: ${faces} caras en ${done - fail} fotos`, 3500); adminEvent(id);
+  };
+  const bidx = $('#bidx'); if (bidx) bidx.onclick = async () => {
+    const pend = photos.filter(p => !p.bibs_indexed);
+    bidx.disabled = true; $('#idxS').classList.remove('hidden');
+    let done = 0, found = 0, fail = 0;
+    const upd = () => { $('#idxP').style.width = (done / pend.length * 100) + '%'; $('#idxT').textContent = `${done} de ${pend.length} fotos · ${found} con dorsal${fail ? ` · ${fail} con error` : ''}… no cierres esta pestaña.`; };
+    $('#idxT').textContent = 'Cargando el lector de dorsales…';
+    try { await BIB.worker(); } catch (ex) { toast(ex.message); bidx.disabled = false; return; }
+    upd();
+    for (const p of pend) { // con el original: los números chicos no se leen en la miniatura
+      try {
+        const src = await api.originalImage(p), got = await BIB.detect(src); if (src.close) src.close();
+        const bibs = [...new Set([...(p.bibs || []), ...got])];
+        await api.updatePhoto(p.id, { bibs, bibs_indexed: true }); p.bibs = bibs; p.bibs_indexed = true;
+        if (got.length) found++;
+      } catch (ex) { console.error(ex); fail++; }
+      done++; upd();
+    }
+    delete phCache[id]; toast(`Listo: dorsales leídos en ${found} de ${pend.length} fotos`, 3500); adminEvent(id);
   };
   const cidx = $('#cidx'); if (cidx) cidx.onclick = async () => {
     const pend = photos.filter(p => !(p.colors || []).length);

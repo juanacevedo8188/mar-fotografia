@@ -101,6 +101,8 @@ alter table photos add column if not exists faces_count int;
 -- Colores de tabla detectados al subir (aproximados, editables en el panel)
 alter table photos add column if not exists colors text[] not null default '{}';
 create index if not exists photos_colors_idx on photos using gin (colors);
+-- Dorsales leídos automáticamente (true = ya se pasó el lector por esta foto)
+alter table photos add column if not exists bibs_indexed boolean not null default false;
 
 -- ---------- Caras (reconocimiento facial) ----------
 -- Un descriptor de 128 números por cara detectada (modelo face-api).
