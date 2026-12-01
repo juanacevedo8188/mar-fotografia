@@ -749,7 +749,13 @@ const liveApi = {
   async settings() { const [s] = await sb.q('settings?id=eq.1&select=*'); return s || {}; },
   events() { return sb.q('events?select=*&order=date.desc.nullslast,created_at.desc'); },
   async event(id) { const [e] = await sb.q(`events?id=eq.${id}&select=*`); return e; },
-  photos(eid) { return sb.q(`photos?event_id=eq.${eid}&select=*&order=sort.asc,file_name.asc`); },
+  async photos(eid) { // la API devuelve hasta 1000 filas por pedido: se piden de a tandas
+    const out = [];
+    for (let off = 0; ; off += 1000) {
+      const page = await sb.q(`photos?event_id=eq.${eid}&select=*&order=sort.asc,file_name.asc,id.asc&limit=1000&offset=${off}`);
+      out.push(...page); if (page.length < 1000) return out;
+    }
+  },
   thumb: p => sb.pub(p.thumb_path),
   preview: p => sb.pub(p.preview_path),
   cover: e => e.cover_path ? sb.pub(e.cover_path) : '',
