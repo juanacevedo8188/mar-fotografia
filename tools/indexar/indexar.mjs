@@ -10,6 +10,7 @@
 import tf from '@tensorflow/tfjs-node';
 import * as faceapi from '@vladmandic/face-api';
 import Tesseract from 'tesseract.js';
+import sharp from 'sharp';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +34,11 @@ async function download(bucket, p) {
 const vec = d => '[' + Array.from(d).map(v => v.toFixed(6)).join(',') + ']';
 
 /* ---------- imagen ---------- */
-const decode = buf => tf.node.decodeImage(buf, 3);
+// Con sharp se respeta la orientación de la cámara (fotos verticales), igual que el navegador
+async function decode(buf) {
+  const { data, info } = await sharp(buf).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return tf.tensor3d(new Int32Array(data), [info.height, info.width, 3], 'int32');
+}
 function fit(img, maxSide) { // achica sin agrandar, como toCanvas() del navegador
   const [h, w] = img.shape, s = Math.min(1, maxSide / Math.max(w, h));
   return s === 1 ? img.clone() : tf.image.resizeBilinear(img, [Math.round(h * s), Math.round(w * s)]).round().toInt();
@@ -126,7 +131,7 @@ for (const p of pend) {
   let img = null;
   try {
     const patch = {};
-    if (!p.faces_indexed || !p.bibs_indexed) img = decode(await download('originals', p.original_path));
+    if (!p.faces_indexed || !p.bibs_indexed) img = await decode(await download('originals', p.original_path));
     if (!p.faces_indexed) {
       const f = await detectFaces(img, competencia);
       await q(`faces?photo_id=eq.${p.id}`, { method: 'DELETE' });
@@ -138,7 +143,7 @@ for (const p of pend) {
       Object.assign(patch, { bibs: [...new Set([...(p.bibs || []), ...got])], bibs_indexed: true }); if (got.length) withBibs++;
     }
     if (!p.colors_indexed) {
-      const th = decode(await download('previews', p.thumb_path));
+      const th = await decode(await download('previews', p.thumb_path));
       Object.assign(patch, { colors: detectColors(th), colors_indexed: true }); th.dispose();
     }
     await q(`photos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
