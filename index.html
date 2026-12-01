@@ -136,7 +136,20 @@ body.home footer a{color:var(--brand-ink)}
 .step p{margin:0;color:var(--muted);max-width:34ch}
 @media(max-width:760px){.steps{grid-template-columns:1fr}.step,.step+.step{padding:24px 0;border-left:0;border-bottom:1px solid var(--line)}}
 .wall{columns:3 280px;column-gap:10px}
-.wall figure{margin:0 0 10px;break-inside:avoid;overflow:hidden}
+.wall figure{margin:0 0 10px;break-inside:avoid;overflow:hidden;position:relative;cursor:pointer}
+.pf-it:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pf-it .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.pf-it .play i{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--brand) 65%,transparent);color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;padding-left:4px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.pf-it .k{position:absolute;top:10px;left:10px;font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:6px 8px}
+.pf-it figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;font:500 11px/1.4 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(0deg,rgba(8,24,44,.88),transparent);opacity:0;transition:opacity .25s}
+.pf-it:hover figcaption,.pf-it:focus-visible figcaption{opacity:1}
+@media(hover:none){.pf-it figcaption{opacity:1}}
+.pf-noimg{aspect-ratio:16/9;background:linear-gradient(160deg,var(--accent),var(--brand))}
+.covs{margin:0 0 48px;border-top:1px solid color-mix(in srgb,var(--brand-ink) 16%,transparent)}
+.cov-row{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid color-mix(in srgb,var(--brand-ink) 16%,transparent)}
+.cov-row .d,.cov-row .n{font:500 12px/1.4 var(--f-mono);color:color-mix(in srgb,var(--brand-ink) 65%,transparent)}
+.cov-row b{font:800 24px/1.05 var(--f-display);text-transform:uppercase}
+@media(max-width:700px){.cov-row{grid-template-columns:minmax(0,1fr)}.cov-row .n{display:none}}
 .wall img{width:100%;transition:transform .5s}
 .wall figure:hover img{transform:scale(1.03)}
 .h-about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center}
@@ -526,8 +539,8 @@ async function decodeFile(file) {
    Se lee la foto reducida a 2000 px buscando solo dígitos en "texto disperso".
    Un número cuenta como dorsal si: tiene 1 a 4 cifras, confianza ≥ 80 (≥ 97 si
    es de una sola cifra: los dígitos sueltos suelen ser ruido), mide al menos
-   1,2 % del alto de la foto y no parece un año (19xx / 20xx, como el "2024" de
-   los logos). Máximo 4 por foto. Lee bien números impresos (pecheras, calcos);
+   1,2 % del alto de la foto, no empieza con 0 y no parece un año (19xx / 20xx,
+   como el "2024" de los logos; un "024" suele ser ese año cortado). Máximo 4 por foto. Lee bien números impresos (pecheras, calcos);
    los escritos a mano sobre la piel casi nunca. Si no lee nada, no carga nada. */
 const BIB = {
   SRC: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
@@ -549,7 +562,7 @@ const BIB = {
     const out = [];
     for (const w of data.words || []) {
       const t = (w.text || '').replace(/\D/g, ''), h = w.bbox.y1 - w.bbox.y0;
-      if (!t || t.length > 4 || /^(19|20)\d\d$/.test(t) || h < c.height * .012) continue;
+      if (!t || t.length > 4 || /^(19|20)\d\d$/.test(t) || /^0/.test(t) || h < c.height * .012) continue;
       if (w.confidence < (t.length === 1 ? 97 : 80) || out.includes(t)) continue;
       out.push(t);
     }
@@ -814,6 +827,19 @@ const liveApi = {
     await sb.q(`photos?id=eq.${p.id}`, { method: 'DELETE' });
   },
   async uploadBrand(blob, kind) { const path = `brand/${kind}-${Date.now()}.${blob.type === 'image/png' ? 'png' : 'jpg'}`; await sb.upload('previews', path, blob); return sb.pub(path); },
+  /* ---------- portfolio ---------- */
+  portfolio() { return sb.q('portfolio?select=*&order=date.desc.nullslast,sort.asc,created_at.desc'); },
+  async savePortfolio(it) {
+    const body = JSON.stringify(strip(it, ['id', 'created_at']));
+    if (it.id) { const [r] = await sb.q(`portfolio?id=eq.${it.id}`, { method: 'PATCH', body }); return r; }
+    const [r] = await sb.q('portfolio', { method: 'POST', body }); return r;
+  },
+  async deletePortfolio(it) {
+    const mine = [it.image_url, it.video_url].filter(u => u && u.startsWith(sb.pub('portfolio/'))).map(u => u.slice(sb.pub('').length));
+    if (mine.length) await sb.remove('previews', mine);
+    await sb.q(`portfolio?id=eq.${it.id}`, { method: 'DELETE' });
+  },
+  async uploadMedia(blob, ext) { const path = `portfolio/${Date.now()}-${uid().slice(0, 8)}.${ext}`; await sb.upload('previews', path, blob); return sb.pub(path); },
   /* ---------- pases ---------- */
   async createPass(body) {
     const r = await fetch('/.netlify/functions/create-pass', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -860,7 +886,7 @@ const demo = (() => {
     mod_calendar: true, mod_passes: true, mod_chat: true, mod_selfie: true, mod_live: true, mod_about: true,
     pass_tiers: PASS_DEFAULT.tiers, pass_price_default: 15000, pass_max_photos: 0, pass_intro: PASS_DEFAULT.intro, pass_policy: PASS_DEFAULT.policy
   };
-  const E = [], P = [], SCH = [], PS = [];
+  const E = [], P = [], SCH = [], PS = [], PF = [];
   const O = store.get('demo_orders', []);
   const cache = {};
   const img = (p, kind) => {
@@ -906,6 +932,10 @@ const demo = (() => {
     async originalImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.file); },
     async thumbImage(p) { const x = P.find(q => q.id === p.id) || p; return decodeFile(x.blob.thumb); },
     async uploadBrand(blob) { return URL.createObjectURL(blob); },
+    portfolio: () => wait(PF.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.sort - b.sort)),
+    async savePortfolio(it) { if (it.id) { Object.assign(PF.find(x => x.id === it.id), it); return it; } const n = { featured: true, sort: 0, ...it, id: uid() }; PF.push(n); return n; },
+    async deletePortfolio(it) { PF.splice(PF.findIndex(x => x.id === it.id), 1); },
+    async uploadMedia(blob) { return URL.createObjectURL(blob); },
     async matchFaces(eid, desc) {
       const out = [];
       for (const p of P) if (p.event_id === eid && p.faces) {
@@ -1015,6 +1045,7 @@ function renderNav() {
   const n = cart.ids.length;
   $('#nav').innerHTML = `
     <a href="#/" class="${on('#/')}">${ICON.cam}<span class="lbl">Fotos</span></a>
+    <a href="#/portfolio" class="${on('#/portfolio')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><path d="M15 14.5v5l4-2.5z"/></svg><span class="lbl">Portfolio</span></a>
     ${mod('calendar') ? `<a href="#/calendario" class="${on('#/calendario')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="lbl">Calendario</span></a>` : ''}
     ${mod('about') && SET.about_text ? `<a href="#/quien-soy" class="${on('#/quien-soy')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-1.8 2-2.6 3.5-2.6s2.7.8 3.5 2.6M15 10h3M15 14h3"/></svg><span class="lbl">Quién soy</span></a>` : ''}
     ${mod('live') ? `<a href="#/vivo" class="${on('#/vivo')}">${SET.live_active ? ICON.live : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'}<span class="lbl">En vivo</span></a>` : ''}
@@ -1053,7 +1084,8 @@ async function viewHome() {
   const [t1, ...tRest] = String(SET.hero_title || HERO_TITLE_DEFAULT).split('\n');
   const ig = (SET.instagram || '').replace('@', ''), tags = (SET.about_tags || '').split(',').map(t => t.trim()).filter(Boolean);
   const paras = (SET.about_text || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
-  const portfolio = (SET.portfolio || []).filter(Boolean);
+  const pfAll = await api.portfolio().catch(() => []);
+  const portfolio = pfAll.length ? pfAll.filter(it => it.featured).slice(0, 12) : (SET.portfolio || []).filter(Boolean).map(u => ({ kind: 'foto', image_url: u }));
   const scrollTo = id => `onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView({behavior:'smooth'})"`;
   const more = past.slice(1).filter(e => homeFilter === 'todos' || e.kind === homeFilter);
   document.body.classList.add('home');
@@ -1127,8 +1159,9 @@ async function viewHome() {
 
   ${portfolio.length ? `<section class="h-band" id="trabajos"><div class="wrap">
     <div class="h-head"><div><span class="eyebrow hl">Trabajos</span><h2 class="h-title">Desde el agua</h2></div>
-      <p class="lead">Largadas, giros de boya, caídas y llegadas a la playa. Una selección de la temporada.</p></div>
-    <div class="wall">${portfolio.map(u => `<figure><img src="${esc(u)}" alt="" loading="lazy"></figure>`).join('')}</div>
+      <div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p class="lead">Fotos, videos y tomas con drone de competencias y eventos. Una selección de la temporada.</p>
+      <a class="btn line" href="#/portfolio">Ver portfolio completo →</a></div></div>
+    <div class="wall" id="hPf">${portfolio.map(pfTile).join('')}</div>
   </div></section>` : ''}
 
   ${mod('about') && paras.length ? `<section class="h-band" id="quien" ${portfolio.length ? 'style="padding-top:24px"' : ''}><div class="wrap h-about">
@@ -1161,12 +1194,106 @@ async function viewHome() {
     </div>
   </div></section>` : ''}`;
   $$('.chip', app).forEach(b => b.onclick = () => { homeFilter = b.dataset.f; viewHome(); });
+  if ($('#hPf')) wirePfTiles($('#hPf'), portfolio);
   const f = $('#fnd');
   if (f && $('#fEv')) {
     f.onsubmit = e => { e.preventDefault(); const b = digits($('#fBib').value); location.hash = `#/evento/${$('#fEv').value}${b ? '?dorsal=' + b : ''}`; };
     const fs = $('#fSelf'); if (fs) fs.onclick = () => { location.hash = `#/evento/${$('#fEv').value}?selfie=1`; };
   }
 }
+/* ---------- Portfolio ---------- */
+const PF_CATS = [['competencias', 'Competencias'], ['eventos', 'Eventos'], ['drone', 'Drone']];
+/* De un link de video saca cómo mostrarlo: YouTube y Vimeo se reproducen en la
+   web, un archivo subido con el reproductor del navegador, e Instagram (u otro
+   sitio) se abre en su página. */
+function videoInfo(url) {
+  const u = String(url || ''); let m;
+  if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(u))) return { type: 'yt', embed: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0`, thumb: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
+  if ((m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(u))) return { type: 'vimeo', embed: `https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+  if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) || u.startsWith('blob:')) return { type: 'file' };
+  return { type: 'link', label: /instagram\.com/.test(u) ? 'Instagram' : /tiktok\.com/.test(u) ? 'TikTok' : 'el sitio' };
+}
+const pfThumb = it => it.image_url || (it.kind === 'video' ? videoInfo(it.video_url).thumb || '' : '');
+const pfCaption = it => [it.title, it.event_name, it.place].filter(Boolean).join(' · ');
+function pfTile(it, i) {
+  const th = pfThumb(it), cap = pfCaption(it);
+  return `<figure class="pf-it" data-i="${i}" tabindex="0" role="button" aria-label="${esc(cap || (it.kind === 'video' ? 'Ver video' : 'Ver foto'))}">
+    ${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : '<div class="pf-noimg"></div>'}
+    ${it.kind === 'video' ? '<span class="play"><i>▶</i></span>' : ''}
+    ${it.category === 'drone' ? '<span class="k">Drone</span>' : ''}
+    ${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+}
+function wirePfTiles(root, list) {
+  $$('.pf-it', root).forEach(el => {
+    const open = () => openMedia(list, +el.dataset.i);
+    el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  });
+}
+function openMedia(list, idx) {
+  const lb = document.createElement('div'); lb.className = 'lb';
+  lb.innerHTML = `<div class="bar"><span id="mI" class="small"></span><span class="sp"></span><button class="iconbtn" id="mX" aria-label="Cerrar">✕</button></div>
+    <div class="stage" id="mS"></div>
+    <div class="foot"><span id="mC" class="small"></span></div>`;
+  document.body.appendChild(lb); document.body.style.overflow = 'hidden';
+  const show = () => {
+    const it = list[idx], st = $('#mS', lb), v = it.kind === 'video' ? videoInfo(it.video_url) : null;
+    $('#mI', lb).textContent = list.length > 1 ? `${idx + 1} / ${list.length}` : '';
+    $('#mC', lb).textContent = [pfCaption(it), it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
+    st.innerHTML = !v ? `<img src="${esc(it.image_url)}" alt="">`
+      : v.embed ? `<div class="player" style="width:min(100%,1100px)"><iframe src="${esc(v.embed)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Video"></iframe></div>`
+      : v.type === 'file' ? `<video src="${esc(it.video_url)}" ${it.image_url ? `poster="${esc(it.image_url)}"` : ''} controls autoplay playsinline style="max-width:100%;max-height:100%"></video>`
+      : `<div style="text-align:center;color:#fff">${pfThumb(it) ? `<img src="${esc(pfThumb(it))}" alt="" style="max-height:60vh;margin:0 auto 16px">` : ''}<a class="btn accent" href="${esc(it.video_url)}" target="_blank" rel="noopener">Ver el video en ${v.label} ↗</a></div>`;
+    if (list.length > 1) st.insertAdjacentHTML('beforeend', '<button class="nav l" id="mP" aria-label="Anterior">‹</button><button class="nav r" id="mN" aria-label="Siguiente">›</button>');
+    const p = $('#mP', lb), n = $('#mN', lb); if (p) p.onclick = () => go(-1); if (n) n.onclick = () => go(1);
+  };
+  const go = d => { idx = (idx + d + list.length) % list.length; show(); };
+  const close = () => { lb.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft' && list.length > 1) go(-1); if (e.key === 'ArrowRight' && list.length > 1) go(1); };
+  document.addEventListener('keydown', key);
+  $('#mX', lb).onclick = close;
+  show();
+}
+
+let pfState = { f: 'todo', ev: '' };
+async function viewPortfolio() {
+  const [items, evs] = await Promise.all([api.portfolio(), api.events()]);
+  const today = todayISO();
+  // Coberturas: cada evento del portfolio, más las galerías publicadas que no estén
+  const cov = new Map();
+  for (const it of items) if (it.event_name) {
+    const k = it.event_name.trim().toLowerCase(), c = cov.get(k) || { name: it.event_name.trim(), place: it.place, date: it.date, fotos: 0, videos: 0 };
+    c[it.kind === 'video' ? 'videos' : 'fotos']++; if (it.date && (!c.date || it.date > c.date)) c.date = it.date; if (!c.place && it.place) c.place = it.place;
+    cov.set(k, c);
+  }
+  for (const e of evs.filter(e => e.published && (!e.date || e.date <= today))) {
+    const k = e.title.replace(/^prueba\s*·\s*/i, '').trim().toLowerCase(), c = [...cov.values()].find(x => k.includes(x.name.toLowerCase()));
+    if (c) c.gallery = e.id; else cov.set('ev:' + e.id, { name: e.title, place: e.location, date: e.date, fotos: 0, videos: 0, gallery: e.id });
+  }
+  const covs = [...cov.values()].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const filters = [['todo', 'Todo'], ['foto', 'Fotos'], ['video', 'Videos'], ...PF_CATS].filter(([k]) => k === 'todo' || items.some(it => it.kind === k || it.category === k));
+  const list = items.filter(it => (pfState.f === 'todo' || it.kind === pfState.f || it.category === pfState.f) && (!pfState.ev || (it.event_name || '').trim().toLowerCase() === pfState.ev));
+  document.body.classList.add('home');
+  $('#app').innerHTML = `<section class="h-band" style="padding-top:130px"><div class="wrap">
+    <div class="h-head"><div><span class="eyebrow hl">Portfolio</span><h1 class="h-title">Fotos, video y drone</h1></div>
+      <p class="lead">Competencias, eventos y tomas aéreas. Lo que hago desde el agua, desde la orilla y desde el aire.</p></div>
+    ${covs.length ? `<h2 class="eyebrow hl" style="margin:0 0 6px">Coberturas</h2><div class="covs">${covs.map(c => `
+      <div class="cov-row"><span class="d">${c.date ? esc(fmtDate(c.date)) : ''}</span>
+        <div style="min-width:0"><b>${esc(c.name)}</b>${c.place ? `<div class="small" style="opacity:.7">${esc(c.place)}</div>` : ''}</div>
+        <span class="n">${[c.fotos ? pl(c.fotos, 'foto', 'fotos') : '', c.videos ? pl(c.videos, 'video', 'videos') : ''].filter(Boolean).join(' · ')}</span>
+        <span class="row" style="gap:6px">${c.fotos || c.videos ? `<button class="btn sm line" data-ev="${esc(c.name.toLowerCase())}">Ver trabajos</button>` : ''}${c.gallery ? `<a class="btn sm accent" href="#/evento/${c.gallery}">Buscar mis fotos</a>` : ''}</span>
+      </div>`).join('')}</div>` : ''}
+    <div class="h-more" style="margin-top:0">
+      <div class="chips">${filters.map(([k, l]) => `<button class="chip ${pfState.f === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}
+        ${pfState.ev ? `<button class="chip on" id="pfEvX">${esc(covs.find(c => c.name.toLowerCase() === pfState.ev)?.name || pfState.ev)} ✕</button>` : ''}</div>
+    </div>
+    ${list.length ? `<div class="wall" id="pfW">${list.map(pfTile).join('')}</div>` : `<p class="lead">${items.length ? 'No hay trabajos con este filtro.' : 'Muy pronto, los primeros trabajos.'}</p>`}
+  </div></section>`;
+  $$('.chip[data-f]').forEach(b => b.onclick = () => { pfState.f = b.dataset.f; viewPortfolio(); });
+  $$('[data-ev]').forEach(b => b.onclick = () => { pfState = { f: 'todo', ev: b.dataset.ev }; viewPortfolio().then(() => $('#pfW') && $('#pfW').scrollIntoView({ behavior: 'smooth' })); });
+  const x = $('#pfEvX'); if (x) x.onclick = () => { pfState.ev = ''; viewPortfolio(); };
+  if ($('#pfW')) wirePfTiles($('#pfW'), list);
+}
+
 /* 5493416561946 → +54 9 341 656-1946 (formato argentino; otros números quedan con +) */
 function fmtPhone(n) {
   const d = digits(n), m = /^549(\d{3})(\d{3})(\d{4})$/.exec(d);
@@ -1759,13 +1886,13 @@ async function viewAdmin(sub) {
   if (sub && sub.startsWith('evento/')) return adminEvent(sub.split('/')[1]);
   app.innerHTML = `<div class="wrap" style="padding-top:16px;padding-bottom:40px">
     <div class="row"><h1 style="margin:0">Panel</h1><span class="sp"></span><button class="btn sm ghost" id="out">Salir</button></div>
-    <div class="tabs">${[['pedidos', 'Pedidos'], ['eventos', 'Eventos y fotos'], ...(mod('passes') ? [['pases', 'Pases']] : []), ...(mod('live') ? [['vivo', 'En vivo']] : []), ['ajustes', 'Ajustes']].map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tabs">${[['pedidos', 'Pedidos'], ['eventos', 'Eventos y fotos'], ['portfolio', 'Portfolio'], ...(mod('passes') ? [['pases', 'Pases']] : []), ...(mod('live') ? [['vivo', 'En vivo']] : []), ['ajustes', 'Ajustes']].map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="pane"><div class="spin"></div></div></div>`;
   $('#out').onclick = () => { api.logout(); viewAdmin(); };
   $$('.tabs button', app).forEach(b => b.onclick = () => { adminTab = b.dataset.t; viewAdmin(); });
   if ((adminTab === 'pases' && !mod('passes')) || (adminTab === 'vivo' && !mod('live'))) adminTab = 'pedidos';
   const seq = ++adminSeq, pane = $('#pane');
-  try { await ({ pedidos: adminOrders, eventos: adminEvents, pases: adminPasses, vivo: adminLive, ajustes: adminSettings })[adminTab](pane); }
+  try { await ({ pedidos: adminOrders, eventos: adminEvents, portfolio: adminPortfolio, pases: adminPasses, vivo: adminLive, ajustes: adminSettings })[adminTab](pane); }
   catch (e) { if (seq === adminSeq && pane.isConnected) pane.innerHTML = `<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`; if (/JWT|token/i.test(e.message)) { api.logout(); } }
   if (seq < adminDone && location.hash.startsWith('#/admin')) return viewAdmin(sub);
   adminDone = Math.max(adminDone, seq);
@@ -2186,6 +2313,82 @@ async function adminLive(pane) {
   $$('[data-d]', pane).forEach(b => b.onclick = async () => { await api.delSchedule(b.dataset.d); adminLive(pane); });
 }
 
+async function adminPortfolio(pane) {
+  const items = await api.portfolio();
+  if (!pane.isConnected) return;
+  const evNames = [...new Set(items.map(i => i.event_name).filter(Boolean))];
+  pane.innerHTML = `<form class="card" id="pfa" style="margin-bottom:14px">
+      <h3>Sumar al portfolio</h3>
+      <div class="row" style="margin-bottom:12px">
+        <label class="switch small" style="margin:0"><input type="radio" name="kind" value="foto" checked> Fotos</label>
+        <label class="switch small" style="margin:0"><input type="radio" name="kind" value="video"> Video</label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Categoría</span><select name="category">${PF_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+        <label class="f"><span>Título (opcional)</span><input type="text" name="title" placeholder="Largada élite, Resumen del día…"></label>
+        <label class="f"><span>Evento</span><input type="text" name="event_name" list="pfEvs" placeholder="Copa Ríos del Litoral"><datalist id="pfEvs">${evNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+        <label class="f"><span>Lugar</span><input type="text" name="place" placeholder="Santa Fe"></label>
+        <label class="f"><span>Fecha</span><input type="date" name="date"></label>
+        <label class="switch small" style="align-self:center"><input type="checkbox" name="featured" checked> Mostrar también en la portada</label>
+      </div>
+      <div id="pfFoto"><label class="btn accent" style="cursor:pointer">📷 Elegir fotos<input type="file" id="pfImgs" accept="image/*" multiple hidden></label>
+        <span class="small muted" id="pfImgsN" style="margin-left:8px"></span></div>
+      <div id="pfVid" class="hidden">
+        <label class="f"><span>Link del video (YouTube, Vimeo o Instagram)</span><input type="url" name="video_url" placeholder="https://youtu.be/…"></label>
+        <div class="row" style="margin-bottom:12px">
+          <label class="btn sm ghost" style="cursor:pointer">…o subir el video (.mp4, hasta 50 MB)<input type="file" id="pfMp4" accept="video/mp4,video/webm,video/quicktime" hidden></label>
+          <label class="btn sm ghost" style="cursor:pointer">Portada (opcional)<input type="file" id="pfCov" accept="image/*" hidden></label>
+          <span class="small muted" id="pfVidN"></span>
+        </div>
+        <p class="small muted" style="margin-top:-4px">Para videos largos conviene YouTube: se ven mejor y no ocupan lugar. Con YouTube la portada sale sola.</p>
+      </div>
+      <button class="btn" style="margin-top:10px">Guardar en el portfolio</button>
+      <div id="pfS" class="small muted" style="margin-top:8px"></div>
+    </form>
+    <div class="card">
+      <h3>${pl(items.length, 'trabajo', 'trabajos')}</h3>
+      <div class="aph">${items.map(it => `<div class="it" data-id="${it.id}">
+        ${pfThumb(it) ? `<img src="${esc(pfThumb(it))}" alt="" loading="lazy">` : '<div class="pf-noimg"></div>'}
+        <div class="b"><div class="small"><b>${it.kind === 'video' ? '▶ Video' : 'Foto'} · ${esc((PF_CATS.find(c => c[0] === it.category) || ['', it.category])[1])}</b></div>
+          <div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pfCaption(it) || 'Sin datos')}${it.date ? ' · ' + esc(fmtDate(it.date)) : ''}</div>
+          <div class="row"><label class="switch small" style="margin:0;flex:1"><input type="checkbox" data-feat ${it.featured ? 'checked' : ''}> En portada</label><button class="btn sm ghost" data-del title="Eliminar">🗑</button></div>
+        </div></div>`).join('') || '<p class="muted">Todavía no cargaste trabajos.</p>'}</div>
+    </div>`;
+  const f = $('#pfa'); let mp4 = null, cov = null;
+  $$('[name=kind]', f).forEach(r => r.onchange = () => { const v = f.kind.value === 'video'; $('#pfFoto').classList.toggle('hidden', v); $('#pfVid').classList.toggle('hidden', !v); });
+  $('#pfImgs').onchange = e => { $('#pfImgsN').textContent = e.target.files.length ? pl(e.target.files.length, 'foto elegida', 'fotos elegidas') : ''; };
+  const vidN = () => { $('#pfVidN').textContent = [mp4 && 'Video: ' + mp4.name, cov && 'Portada: ' + cov.name].filter(Boolean).join(' · '); };
+  $('#pfMp4').onchange = e => { mp4 = e.target.files[0] || null; if (mp4 && mp4.size > 50 * 1024 * 1024) { toast('El video pesa más de 50 MB. Subilo a YouTube y pegá el link.'); mp4 = null; } vidN(); };
+  $('#pfCov').onchange = e => { cov = e.target.files[0] || null; vidN(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const base = { kind: f.kind.value, category: f.category.value, title: f.title.value.trim() || null, event_name: f.event_name.value.trim() || null, place: f.place.value.trim() || null, date: f.date.value || null, featured: f.featured.checked };
+    const st = $('#pfS'), btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try {
+      if (base.kind === 'foto') {
+        const files = [...$('#pfImgs').files]; if (!files.length) throw new Error('Elegí al menos una foto');
+        for (const [i, file] of files.entries()) {
+          st.textContent = `Subiendo ${i + 1} de ${files.length}…`;
+          const url = await api.uploadMedia(await resizeImage(file, 1600, 'image/jpeg'), 'jpg');
+          await api.savePortfolio({ ...base, image_url: url, sort: i });
+        }
+      } else {
+        let video_url = f.video_url.value.trim(), image_url = null;
+        if (mp4) { st.textContent = 'Subiendo el video…'; video_url = await api.uploadMedia(mp4, (mp4.name.split('.').pop() || 'mp4').toLowerCase()); }
+        if (!video_url) throw new Error('Pegá el link del video o subí el archivo');
+        if (cov) { st.textContent = 'Subiendo la portada…'; image_url = await api.uploadMedia(await resizeImage(cov, 1600, 'image/jpeg'), 'jpg'); }
+        await api.savePortfolio({ ...base, video_url, image_url });
+      }
+      toast('Guardado en el portfolio'); adminPortfolio(pane);
+    } catch (ex) { st.textContent = ''; toast(ex.message); btn.disabled = false; }
+  };
+  $$('.aph .it', pane).forEach(el => {
+    const it = items.find(x => x.id === el.dataset.id);
+    $('[data-feat]', el).onchange = async e => { await api.savePortfolio({ id: it.id, featured: e.target.checked }); it.featured = e.target.checked; toast(e.target.checked ? 'Se muestra en la portada' : 'Ya no se muestra en la portada', 1500); };
+    $('[data-del]', el).onclick = async () => { if (!confirm('¿Sacar este trabajo del portfolio?')) return; await api.deletePortfolio(it); el.remove(); };
+  });
+}
+
 async function adminSettings(pane) {
   const s = SET;
   const fld = (k, l, t = 'text', ph = '') => `<label class="f"><span>${l}</span><input type="${t}" name="${k}" value="${esc(s[k] ?? '')}" placeholder="${esc(ph)}" ${t === 'number' ? 'min="0" step="1"' : ''}></label>`;
@@ -2213,10 +2416,6 @@ async function adminSettings(pane) {
     <p class="small muted" style="margin-top:-6px">Va a pantalla completa: elegí una horizontal, con la acción al centro.</p>
     <label class="f"><span>Título grande (la segunda línea sale resaltada)</span><textarea name="hero_title" rows="2">${esc(s.hero_title || HERO_TITLE_DEFAULT)}</textarea></label>
     <label class="f"><span>Epígrafe de la foto (opcional: evento, fecha, cámara…)</span><textarea name="hero_caption" rows="3" placeholder="Copa Ríos del Litoral · Santa Fe&#10;Nikon D7100 · 70 mm · 1/640 s">${esc(s.hero_caption || '')}</textarea></label>
-    <h3 style="margin-top:10px">Trabajos (portfolio)</h3>
-    <p class="small muted" style="margin-top:-4px">Tus mejores fotos para la sección "Desde el agua" de la portada. Si no cargás ninguna, la sección no aparece.</p>
-    <div class="pickgrid" style="margin-bottom:10px">${(s.portfolio || []).map((u, i) => `<div class="ph" style="cursor:default"><img src="${esc(u)}" alt=""><button type="button" class="x" data-pf="${i}" aria-label="Quitar" style="position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">✕</button></div>`).join('')}</div>
-    <label class="btn sm ghost" style="cursor:pointer;margin-bottom:12px">+ Sumar fotos<input type="file" id="pfF" accept="image/*" multiple hidden></label>
     <h3 style="margin-top:10px">Quién soy</h3>
     <div class="teaser" style="margin-bottom:12px">${s.about_photo_url ? `<img src="${esc(s.about_photo_url)}" alt="">` : `<div class="ph">${esc((s.site_name || 'F')[0])}</div>`}
       <label class="btn sm ghost" style="cursor:pointer">Subir foto de perfil<input type="file" id="aboutF" accept="image/*" hidden></label></div>
@@ -2255,16 +2454,6 @@ async function adminSettings(pane) {
   const lx = $('#logoX'); if (lx) lx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ logo_url: null }) || { logo_url: null }) }; renderChrome(); adminSettings(pane); };
   $('#heroF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'hero', 'hero_url', 2200, 'image/jpeg');
   const hx = $('#heroX'); if (hx) hx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ hero_url: null }) || { hero_url: null }) }; adminSettings(pane); };
-  const savePf = async list => { SET = { ...SET, ...(await api.saveSettings({ portfolio: list }) || { portfolio: list }) }; adminSettings(pane); };
-  $$('[data-pf]', pane).forEach(b => b.onclick = () => savePf((SET.portfolio || []).filter((_, i) => i !== +b.dataset.pf)));
-  $('#pfF').onchange = async e => {
-    const files = [...e.target.files]; if (!files.length) return;
-    try {
-      const urls = [];
-      for (const [i, file] of files.entries()) { toast(`Subiendo ${i + 1} de ${files.length}…`); urls.push(await api.uploadBrand(await resizeImage(file, 1400, 'image/jpeg'), 'portfolio')); }
-      await savePf([...(SET.portfolio || []), ...urls]); toast('Fotos sumadas');
-    } catch (ex) { toast(ex.message); }
-  };
 }
 
 /* =====================================================================
@@ -2288,6 +2477,7 @@ async function route() {
     else if (parts[0] === 'pedido' && parts[1]) await viewOrder(parts[1], /nuevo=1/.test(qs || ''));
     else if (parts[0] === 'vivo') await viewLive();
     else if (parts[0] === 'quien-soy' && mod('about')) await viewAbout();
+    else if (parts[0] === 'portfolio') await viewPortfolio();
     else if (parts[0] === 'calendario' && mod('calendar')) await viewCalendar();
     else if (parts[0] === 'pase' && mod('passes')) await viewPassCheckout();
     else if (parts[0] === 'mi-pase' && parts[1]) await viewMyPass(parts[1], /nuevo=1/.test(qs || ''));

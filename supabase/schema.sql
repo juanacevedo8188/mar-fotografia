@@ -263,6 +263,30 @@ create policy "schedule read" on live_schedule for select using (true);
 drop policy if exists "schedule admin" on live_schedule;
 create policy "schedule admin" on live_schedule for all using (is_admin()) with check (is_admin());
 
+-- ---------- Portfolio: fotos y videos propios (también drone) ----------
+-- Fotos: image_url. Videos: video_url (YouTube, Vimeo, Instagram o un .mp4
+-- subido) e image_url como portada opcional. featured = aparece en la portada.
+create table if not exists portfolio (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null default 'foto' check (kind in ('foto','video')),
+  category text not null default 'competencias' check (category in ('competencias','eventos','drone')),
+  title text,
+  event_name text,
+  place text,
+  date date,
+  image_url text,
+  video_url text,
+  featured boolean not null default true,
+  sort int not null default 0,
+  created_at timestamptz default now()
+);
+create index if not exists portfolio_order_idx on portfolio (date desc nulls last, sort);
+alter table portfolio enable row level security;
+drop policy if exists "portfolio read" on portfolio;
+create policy "portfolio read" on portfolio for select using (true);
+drop policy if exists "portfolio admin" on portfolio;
+create policy "portfolio admin" on portfolio for all using (is_admin()) with check (is_admin());
+
 -- =========================================================
 -- Storage
 -- =========================================================
