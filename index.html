@@ -267,6 +267,15 @@ body.home footer a{color:var(--brand-ink)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0;padding-bottom:2px}
 .tabs button{border:0;background:#fff;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow)}
 .tabs button.on{background:var(--brand);color:var(--brand-ink)}
+.tabs .tb{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:18px}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.tabs button{padding:10px 6px;white-space:normal;font-size:14px}}
+details.fold>summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none;display:flex;align-items:center;gap:8px}
+details.fold>summary::after{content:"▾";margin-left:auto;transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(180deg)}
+details.fold>summary::-webkit-details-marker{display:none}
+.fold .card{box-shadow:none;padding:14px 0 0;margin:0!important;background:transparent}
+.sec{border-top:1px solid var(--line);padding:14px 0}
+.sec:first-of-type{border-top:0}
 .order{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
 .order .thumbs{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
 .order .thumbs img{width:64px;height:43px;object-fit:cover;border-radius:5px}
@@ -638,6 +647,24 @@ function detectColors(src) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
   return boardColorsFromPixels(x.getImageData(0, 0, w, h).data, w, h);
 }
+/* ---------- Logo estampado en la foto (opcional, al subir) ----------
+   Para fotos que todavía no tienen el logo: se dibuja el PNG de Ajustes en la
+   esquina elegida, con un ancho de stamp_size % de la foto y un margen de 3 %
+   del lado más corto. La foto resultante es la que se guarda y se entrega. */
+let stampImg = null;
+async function stampFile(file) {
+  if (!stampImg || stampImg.src !== SET.stamp_url) {
+    stampImg = new Image(); stampImg.crossOrigin = 'anonymous'; stampImg.src = SET.stamp_url; await stampImg.decode();
+  }
+  const src = await decodeFile(file), W = src.width, H = src.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0); if (src.close) src.close();
+  const w = W * Math.min(60, Math.max(5, +SET.stamp_size || 18)) / 100, h = w * stampImg.naturalHeight / stampImg.naturalWidth, m = Math.min(W, H) * .03;
+  const pos = SET.stamp_pos || 'bl', px = pos.endsWith('r') ? W - w - m : m, py = pos.startsWith('t') ? m : H - h - m;
+  x.drawImage(stampImg, px, py, w, h);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .93));
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified });
+}
 async function makeVersions(file, wm, faceOpts, readBibs) {
   const src = await decodeFile(file);
   const thumb = await renderTo(src, 640, wm, .7);
@@ -814,6 +841,9 @@ const liveApi = {
   },
   logout() { sb.logout(); },
   orders() { return sb.q('orders?select=*,events(title)&order=created_at.desc&limit=300'); },
+  async pendingCount() { return (await sb.q('orders?status=eq.pendiente&select=id')).length + (await sb.q('passes?status=eq.pendiente&select=id').catch(() => [])).length; },
+  async me() { await sb.ensure(); const r = await fetch(`${U}/auth/v1/user`, { headers: sb.hdr() }); if (!r.ok) throw new Error('No se pudo leer tu cuenta'); return r.json(); },
+  async changePassword(password) { await sb.ensure(); const r = await fetch(`${U}/auth/v1/user`, { method: 'PUT', headers: sb.hdr({ 'Content-Type': 'application/json' }), body: JSON.stringify({ password }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || 'No se pudo cambiar la contraseña'); },
   setOrder(id, patch) { return sb.q(`orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) }); },
   receiptUrl: path => sb.sign('receipts', path, 600),
   photosByIds(ids) { return ids.length ? sb.q(`photos?id=in.(${ids.join(',')})&select=id,thumb_path,file_name,bibs`) : Promise.resolve([]); },
@@ -975,6 +1005,9 @@ const demo = (() => {
     async login() { authed = true; },
     logout() { authed = false; },
     orders: () => wait(O.slice()),
+    pendingCount: async () => O.filter(o => o.status === 'pendiente').length + PS.filter(x => x.status === 'pendiente').length,
+    me: async () => ({ email: 'demo@ejemplo.com' }),
+    async changePassword() {},
     async setOrder(id, patch) { Object.assign(O.find(o => o.id === id), patch); saveO(); },
     receiptUrl: async path => path,
     photosByIds: ids => wait(P.filter(p => ids.includes(p.id))),
@@ -1954,10 +1987,12 @@ async function viewAdmin(sub) {
   }
   if (sub && sub.startsWith('evento/')) return adminEvent(sub.split('/')[1]);
   app.innerHTML = `<div class="wrap" style="padding-top:16px;padding-bottom:40px">
-    <div class="row"><h1 style="margin:0">Panel</h1><span class="sp"></span><button class="btn sm ghost" id="out">Salir</button></div>
+    <div class="row"><h1 style="margin:0">Panel</h1><span class="sp"></span><a class="btn sm ghost" href="#/" target="_blank">Ver la web ↗</a><button class="btn sm ghost" id="out">Salir</button></div>
     <div class="tabs">${[['pedidos', 'Pedidos'], ['eventos', 'Eventos y fotos'], ['portfolio', 'Portfolio'], ...(mod('passes') ? [['pases', 'Pases']] : []), ...(mod('live') ? [['vivo', 'En vivo']] : []), ['ajustes', 'Ajustes']].map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="pane"><div class="spin"></div></div></div>`;
   $('#out').onclick = () => { api.logout(); viewAdmin(); };
+  // aviso de pedidos por revisar en la pestaña
+  api.pendingCount().then(n => { const t = $('.tabs [data-t=pedidos]'); if (n && t && !t.querySelector('.tb')) t.insertAdjacentHTML('beforeend', `<span class="tb">${n}</span>`); }).catch(() => {});
   $$('.tabs button', app).forEach(b => b.onclick = () => { adminTab = b.dataset.t; viewAdmin(); });
   if ((adminTab === 'pases' && !mod('passes')) || (adminTab === 'vivo' && !mod('live'))) adminTab = 'pedidos';
   const seq = ++adminSeq, pane = $('#pane');
@@ -2110,7 +2145,13 @@ async function adminEvent(id) {
   app.innerHTML = `<div class="wrap" style="padding-top:16px;padding-bottom:40px">
     <a href="#/admin" class="small" onclick="adminTab='eventos'">← Volver al panel</a>
     <h1 style="margin-top:8px">${esc(ev.title)}</h1>
-    ${eventForm(ev)}
+    <div class="row" style="margin:-2px 0 14px">
+      <span class="badge ${ev.published ? 'b-aprobado' : 'b-pendiente'}">${ev.published ? 'Visible en la web' : 'Oculto'}</span>
+      <span class="small muted">${pl(photos.length, 'foto', 'fotos')}${ev.date ? ' · ' + esc(fmtDate(ev.date)) : ''}${ev.location ? ' · ' + esc(ev.location) : ''}</span>
+      <span class="sp"></span>
+      <button class="btn sm ghost" id="evPub">${ev.published ? '🙈 Ocultar' : '👁 Mostrar en la web'}</button>
+      <a class="btn sm ghost" href="#/evento/${ev.id}" target="_blank">Ver como cliente ↗</a>
+    </div>
     <div class="card" style="margin-bottom:14px">
       <h3>Subir fotos</h3>
       <p class="small muted" style="margin-top:-4px">Se suben los originales a un depósito privado y se generan automáticamente la miniatura y la vista con marca de agua "<b>${esc(wmText())}</b>".</p>
@@ -2118,6 +2159,8 @@ async function adminEvent(id) {
         <label class="f"><span>Momento / etiqueta para esta tanda</span><input type="text" id="upTag" placeholder="Largada, Boya 1, Llegada, Podio…"></label>
         <label class="f"><span>Dorsal para esta tanda (opcional)</span><input type="text" id="upBib" placeholder="Ej: 117"></label>
       </div>
+      ${SET.stamp_url ? `<label class="switch small" style="align-items:center"><input type="checkbox" id="upStamp" ${(() => { try { return localStorage.getItem('upStamp') ? 'checked' : ''; } catch { return ''; } })()}> <img src="${esc(SET.stamp_url)}" alt="" style="height:22px;background:#08182c;padding:3px 6px;border-radius:4px"> Agregarles mi logo (para fotos que todavía no lo tienen)</label>`
+        : '<p class="small muted" style="margin:0 0 10px">¿Querés que la web les ponga tu logo a las fotos que no lo tienen? Cargalo en Ajustes → Marca.</p>'}
       <div class="pay small" style="margin:0 0 12px">⚙️ <b>Las caras, los dorsales y los colores se procesan solos en segundo plano</b> (cada 15 minutos aprox.). Podés subir y cerrar: en un rato la búsqueda por selfie y por dorsal ya funciona.</div>
       <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;font-weight:650">Procesar ahora en esta compu (más lento)</summary>
         <label class="switch small" style="margin-top:8px"><input type="checkbox" id="upFace"> Detectar caras al subir</label>
@@ -2133,6 +2176,7 @@ async function adminEvent(id) {
       </div>
       <div id="upS" class="hidden"><div class="progress"><i id="upP"></i></div><div class="small muted" id="upT"></div></div>
     </div>
+    <details class="card fold" style="margin-bottom:14px" ${photos.length ? '' : 'open'}><summary>✏️ Datos del evento y precios</summary>${eventForm(ev)}</details>
     <div id="abon"></div>
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h3 style="margin:0">${photos.length} fotos</h3><span class="sp"></span>
@@ -2153,6 +2197,7 @@ async function adminEvent(id) {
             <button class="btn sm ghost" data-cov title="Usar como portada">★</button><button class="btn sm ghost" data-del title="Eliminar">🗑</button></div>
           </div></div>`).join('')}</div>
     </div></div>`;
+  $('#evPub').onclick = async () => { await api.saveEvent({ id: ev.id, published: !ev.published }); delete evCache[id]; toast(ev.published ? 'Oculto: ya no se ve en la web' : 'Ahora se ve en la web'); adminEvent(id); };
   const f = $('#evf'); wireEventPrices(f);
   f.onsubmit = async e => { e.preventDefault(); const saved = await api.saveEvent(readEventForm(f, { id: ev.id, cover_path: ev.cover_path, cover_id: ev.cover_id })); evCache[id] = saved || null; toast('Evento guardado'); };
   $('#evdel').onclick = async () => {
@@ -2200,6 +2245,8 @@ async function adminEvent(id) {
     const tag = $('#upTag').value.trim(), bibs = $('#upBib').value.split(/[,\s]+/).map(digits).filter(Boolean);
     const faceOpts = $('#upFace').checked ? { tiles: $('#upTiles').checked } : null;
     let readBibs = $('#upBibs').checked;
+    const stamp = !!(SET.stamp_url && $('#upStamp') && $('#upStamp').checked);
+    try { localStorage.setItem('upStamp', stamp ? '1' : ''); } catch {}
     $('#upS').classList.remove('hidden');
     if (faceOpts) { $('#upT').textContent = 'Cargando el detector de caras…'; try { await FACE.nets(['ssdMobilenetv1', 'faceLandmark68Net', 'faceRecognitionNet']); } catch (ex) { toast(ex.message); } }
     if (readBibs) { $('#upT').textContent = 'Cargando el lector de dorsales…'; try { await BIB.worker(); } catch (ex) { toast(ex.message); readBibs = false; } }
@@ -2211,7 +2258,8 @@ async function adminEvent(id) {
       while (next < files.length) {
         const i = next++;
         try {
-          const file = await files[i].get();
+          let file = await files[i].get();
+          if (stamp) file = await stampFile(file);
           const v = await makeVersions(file, wmText(), faceOpts, readBibs);
           const p = await api.addPhoto(id, file, v, { tag, bibs, sort: start + i });
           if (!first) first = p;
@@ -2511,14 +2559,26 @@ async function adminSettings(pane) {
   const s = SET;
   const fld = (k, l, t = 'text', ph = '') => `<label class="f"><span>${l}</span><input type="${t}" name="${k}" value="${esc(s[k] ?? '')}" placeholder="${esc(ph)}" ${t === 'number' ? 'min="0" step="1"' : ''}></label>`;
   pane.innerHTML = `<form class="card" id="stf">
-    <h3>Módulos</h3>
+    <details class="fold sec"><summary>🧩 Secciones de la web</summary>
     <p class="small muted" style="margin-top:-4px">Prendé o apagá cada sección de la web.</p>
     <div class="modrow">${MODULES.map(([k, l]) => `<label class="switch small"><input type="checkbox" name="mod_${k}" ${s['mod_' + k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-    <h3 style="margin-top:10px">Marca</h3>
+    </details>
+    <details class="fold sec"><summary>🎨 Marca, redes y contacto</summary>
     <div class="brandprev">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="Logo">` : '<span class="small muted">Sin logo cargado</span>'}
       <label class="btn sm ghost" style="cursor:pointer">Subir logo<input type="file" id="logoF" accept="image/png,image/jpeg,image/webp" hidden></label>
       ${s.logo_url ? '<button type="button" class="btn sm ghost" id="logoX">Quitar</button>' : ''}</div>
     <p class="small muted" style="margin-top:-6px">Ideal: PNG con fondo transparente.</p>
+    <div style="margin:4px 0 12px">
+      <span class="small" style="font-weight:650">Logo para estampar en las fotos</span>
+      <div class="brandprev" style="margin-top:6px">${s.stamp_url ? `<img src="${esc(s.stamp_url)}" alt="Logo para las fotos">` : '<span class="small muted">Sin cargar</span>'}
+        <label class="btn sm ghost" style="cursor:pointer">Subir PNG<input type="file" id="stampF" accept="image/png" hidden></label>
+        ${s.stamp_url ? '<button type="button" class="btn sm ghost" id="stampX">Quitar</button>' : ''}</div>
+      <div class="grid2">
+        <label class="f"><span>Esquina</span><select name="stamp_pos">${[['bl', 'Abajo a la izquierda'], ['br', 'Abajo a la derecha'], ['tl', 'Arriba a la izquierda'], ['tr', 'Arriba a la derecha']].map(([k, l]) => `<option value="${k}" ${(s.stamp_pos || 'bl') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="f"><span>Tamaño (% del ancho de la foto)</span><input type="number" name="stamp_size" min="5" max="60" step="1" value="${esc(s.stamp_size ?? 18)}"></label>
+      </div>
+      <p class="small muted" style="margin-top:-6px">PNG con fondo transparente, como el "MAR Fotografía" blanco de tus fotos. Se usa solo si marcás "Agregarles mi logo" al subir.</p>
+    </div>
     <div class="colorrow">
       <label><input type="color" name="color_primary" value="${esc(s.color_primary || '#08182c')}"> Color principal</label>
       <label><input type="color" name="color_accent" value="${esc(s.color_accent || '#1f7ae6')}"> Color de acento</label>
@@ -2527,32 +2587,55 @@ async function adminSettings(pane) {
     <label class="f"><span>Frase de portada</span><textarea name="tagline" rows="2">${esc(s.tagline || '')}</textarea></label>
     <div class="grid2">${fld('instagram', 'Instagram (usuario)')}${fld('whatsapp', 'WhatsApp (con 549…)', 'tel', '5493416561946')}</div>
     ${fld('youtube', 'Canal de YouTube (URL)', 'url')}
-    <h3 style="margin-top:10px">Portada</h3>
+    </details>
+    <details class="fold sec"><summary>🖼 Portada</summary>
     <div class="brandprev">${s.hero_url ? `<img src="${esc(s.hero_url)}" alt="Foto de portada" style="height:72px;max-width:200px;object-fit:cover;padding:0">` : '<span class="small muted">Sin foto: se usa la primera foto de la última galería</span>'}
       <label class="btn sm ghost" style="cursor:pointer">Subir foto de portada<input type="file" id="heroF" accept="image/*" hidden></label>
       ${s.hero_url ? '<button type="button" class="btn sm ghost" id="heroX">Quitar</button>' : ''}</div>
     <p class="small muted" style="margin-top:-6px">Va a pantalla completa: elegí una horizontal, con la acción al centro.</p>
     <label class="f"><span>Título grande (la segunda línea sale resaltada)</span><textarea name="hero_title" rows="2">${esc(s.hero_title || HERO_TITLE_DEFAULT)}</textarea></label>
     <label class="f"><span>Epígrafe de la foto (opcional: evento, fecha, cámara…)</span><textarea name="hero_caption" rows="3" placeholder="Copa Ríos del Litoral · Santa Fe&#10;Nikon D7100 · 70 mm · 1/640 s">${esc(s.hero_caption || '')}</textarea></label>
-    <h3 style="margin-top:10px">Quién soy</h3>
+    </details>
+    <details class="fold sec"><summary>🙋 Quién soy</summary>
     <div class="teaser" style="margin-bottom:12px">${s.about_photo_url ? `<img src="${esc(s.about_photo_url)}" alt="">` : `<div class="ph">${esc((s.site_name || 'F')[0])}</div>`}
       <label class="btn sm ghost" style="cursor:pointer">Subir foto de perfil<input type="file" id="aboutF" accept="image/*" hidden></label></div>
     <div class="grid2">${fld('about_title', 'Título de la sección', 'text', 'Quién soy')}${fld('about_tags', 'Especialidades (separadas por coma)')}</div>
     <label class="f"><span>Presentación (dejá una línea en blanco entre párrafos)</span><textarea name="about_text" rows="7">${esc(s.about_text || '')}</textarea></label>
-    <h3 style="margin-top:10px">Chat de ayuda</h3>
+    </details>
+    <details class="fold sec"><summary>💬 Chat de ayuda</summary>
     <label class="f"><span>Preguntas frecuentes: primera línea la pregunta, debajo la respuesta, y una línea en blanco entre cada una. Podés usar {precios}, {alias}, {instagram}, {proxima} y {pase}.</span><textarea name="faq" rows="12" style="font-size:13.5px">${esc(s.faq || FAQ_DEFAULT)}</textarea></label>
-    <h3 style="margin-top:10px">Cobro por transferencia</h3>
+    </details>
+    <details class="fold sec" open><summary>💸 Cobro por transferencia</summary>
     <div class="grid2">${fld('alias', 'Alias')}${fld('cbu', 'CBU / CVU')}</div>
     ${fld('titular', 'Titular de la cuenta')}
-    <h3 style="margin-top:10px">Precios por defecto</h3>
+    </details>
+    <details class="fold sec"><summary>🏷 Precios por defecto</summary>
     <p class="small muted" style="margin-top:-4px">Cada evento tiene sus propios precios. Estos valores solo se precargan al crear un evento nuevo.</p>
     <div class="grid2">${fld('price_photo', 'Precio por foto', 'number')}<div></div>${fld('pack_size', 'Fotos por pack (opcional)', 'number')}${fld('pack_price', 'Precio del pack', 'number')}</div>
     <p class="small muted" style="margin-top:-4px">Ejemplo: 7 fotos = ${money(calcTotal(7, s, {}))}. Se cobra lo más barato entre (packs completos + sueltas) y (redondear para arriba a packs).</p>
-    <button class="btn">Guardar ajustes</button>
+    </details>
+    <div style="position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;border-top:1px solid var(--line)"><button class="btn block">Guardar ajustes</button></div>
+  </form>
+  <form class="card" id="acc" style="margin-top:14px">
+    <details class="fold"><summary>🔐 Mi cuenta</summary>
+      <p class="small muted" id="accE" style="margin:10px 0">Cargando…</p>
+      <div class="grid2">
+        <label class="f"><span>Contraseña nueva</span><input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
+        <label class="f"><span>Repetila</span><input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
+      </div>
+      <button class="btn">Cambiar contraseña</button>
+    </details>
   </form>`;
+  api.me().then(u => { const e = $('#accE'); if (e) e.innerHTML = `Entraste como <b>${esc(u.email || '')}</b>. La contraseña tiene que tener al menos 8 caracteres.`; }).catch(() => {});
+  $('#acc').onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    if (f.p1.value !== f.p2.value) return toast('Las dos contraseñas no coinciden');
+    try { await api.changePassword(f.p1.value); f.reset(); toast('Contraseña cambiada'); } catch (ex) { toast(ex.message); }
+  };
   $('#stf').onsubmit = async e => {
     e.preventDefault(); const f = e.target, o = {};
-    ['site_name', 'watermark_text', 'tagline', 'instagram', 'whatsapp', 'youtube', 'alias', 'cbu', 'titular', 'about_title', 'about_tags', 'about_text', 'color_primary', 'color_accent', 'faq', 'hero_title', 'hero_caption'].forEach(k => o[k] = f[k].value.trim() || null);
+    ['site_name', 'watermark_text', 'tagline', 'instagram', 'whatsapp', 'youtube', 'alias', 'cbu', 'titular', 'about_title', 'about_tags', 'about_text', 'color_primary', 'color_accent', 'faq', 'hero_title', 'hero_caption', 'stamp_pos'].forEach(k => o[k] = f[k].value.trim() || null);
+    o.stamp_size = f.stamp_size.value === '' ? null : +f.stamp_size.value;
     o.whatsapp = o.whatsapp ? digits(o.whatsapp) : null;
     MODULES.forEach(([k]) => o['mod_' + k] = f['mod_' + k].checked);
     ['price_photo', 'pack_size', 'pack_price'].forEach(k => o[k] = f[k].value === '' ? (k === 'price_photo' ? 0 : null) : +f[k].value);
@@ -2570,6 +2653,8 @@ async function adminSettings(pane) {
   $('#logoF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'logo', 'logo_url', 512, 'image/png');
   $('#aboutF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'about', 'about_photo_url', 1000, 'image/jpeg');
   const lx = $('#logoX'); if (lx) lx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ logo_url: null }) || { logo_url: null }) }; renderChrome(); adminSettings(pane); };
+  $('#stampF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'stamp', 'stamp_url', 1200, 'image/png');
+  const sx = $('#stampX'); if (sx) sx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ stamp_url: null }) || { stamp_url: null }) }; adminSettings(pane); };
   $('#heroF').onchange = e => e.target.files[0] && upBrand(e.target.files[0], 'hero', 'hero_url', 2200, 'image/jpeg');
   const hx = $('#heroX'); if (hx) hx.onclick = async () => { SET = { ...SET, ...(await api.saveSettings({ hero_url: null }) || { hero_url: null }) }; adminSettings(pane); };
 }

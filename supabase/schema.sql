@@ -53,6 +53,10 @@ alter table settings add column if not exists hero_title text default E'Tu remad
 en foto.';
 alter table settings add column if not exists hero_caption text;
 alter table settings add column if not exists portfolio text[] not null default '{}';
+-- Logo que se estampa en las fotos al subirlas (opcional)
+alter table settings add column if not exists stamp_url text;
+alter table settings add column if not exists stamp_pos text default 'bl';
+alter table settings add column if not exists stamp_size numeric default 18;
 alter table settings alter column color_primary set default '#08182c';
 alter table settings alter column color_accent set default '#1f7ae6';
 alter table settings alter column whatsapp set default '5493416561946';
