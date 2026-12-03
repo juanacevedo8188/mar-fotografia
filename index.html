@@ -163,6 +163,17 @@ body.home footer a{color:var(--brand-ink)}
 .h-tags{display:flex;flex-wrap:wrap;gap:8px}
 .h-tags span{font:500 12px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand-ink) 18%,transparent)}
 @media(max-width:820px){.h-about{grid-template-columns:1fr;gap:32px}.h-about .pic{max-width:420px}}
+/* detrás de la cámara: texto + mosaico de fotos de Mar trabajando */
+.bts{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:56px;align-items:center}
+.bts-txt{display:flex;flex-direction:column;gap:18px;min-width:0}
+.bts-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;aspect-ratio:6/5}
+.bts-pics figure{margin:0;overflow:hidden;position:relative;background:color-mix(in srgb,var(--brand-ink) 8%,transparent)}
+.bts-pics img{width:100%;height:100%;object-fit:cover}
+.bts-pics .a{grid-row:span 2}
+.bts-pics .b{grid-column:span 2}
+.bts-pics figcaption{position:absolute;left:10px;bottom:10px;font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;background:var(--brand);color:var(--brand-ink);padding:6px 8px}
+@media(max-width:820px){.bts{grid-template-columns:1fr;gap:32px}.bts-pics{aspect-ratio:4/5}}
+@media(max-width:560px){.bts-pics{gap:6px}.bts-pics figcaption{left:6px;bottom:6px;font-size:9.5px;padding:5px 6px;white-space:nowrap}}
 .hire{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
 .svc{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .svc li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line)}
@@ -429,6 +440,12 @@ const PASS_DEFAULT = {
   policy: 'Si en alguna fecha no salís en ninguna foto, ese monto te queda como crédito para tu próximo pase.'
 };
 const HERO_TITLE_DEFAULT = 'Tu remada,\nen foto.';
+/* Fotos propias de la marca (carpeta img/ del repo). Son las de la web en sí;
+   las fotos de cada competencia viven solo en su galería. */
+const BRAND = {
+  hero: 'img/hero.jpg', retrato: 'img/mar-retrato.jpg', logo: 'img/logo-mar.png',
+  bts: { agua: 'img/detras-agua.jpg', rio: 'img/detras-rio.jpg', tabla: 'img/detras-tabla.jpg', vivo: 'img/detras-vivo.jpg', inflable: 'img/detras-inflable.jpg' },
+};
 const ABOUT_DEFAULT = {
   tags: 'Competencias de SUP, Eventos, Transmisiones en vivo',
   text: 'Soy fotógrafo independiente. Recorro las competencias de stand up paddle para que cada remador tenga sus mejores fotos, y también cubro eventos sociales y deportivos.\n\nAdemás transmito en vivo las competencias, para que familia y amigos las sigan desde donde estén.\n\nSi querés que cubra tu evento, escribime y lo charlamos.'
@@ -1148,7 +1165,8 @@ function renderChrome() {
   const parts = name.split(' ');
   applyTheme();
   // Sin logo cargado: la primera palabra grande (sin puntos) y el resto chico debajo, como "MAR / FOTOGRAFÍA"
-  $('#logo').innerHTML = SET.logo_url ? `<img src="${esc(SET.logo_url)}" alt="${esc(name)}">`
+  const logo = SET.logo_url || BRAND.logo;
+  $('#logo').innerHTML = logo ? `<img src="${esc(logo)}" alt="${esc(name)}">`
     : `<span class="mk"><b>${esc(parts[0].replace(/\./g, '').toUpperCase())}</b>${parts.length > 1 ? `<small>${esc(parts.slice(1).join(' '))}</small>` : ''}</span>`;
   document.title = name + ' — Fotos SUP y eventos';
   const links = [];
@@ -1171,7 +1189,8 @@ async function viewHome() {
   const upcoming = mod('calendar') ? evs.filter(e => e.published && e.date && e.date >= today).sort((a, b) => a.date.localeCompare(b.date)) : [];
   const past = evs.filter(e => e.published && (!e.date || e.date <= today));
   const latest = past[0], latestPh = latest ? await getPhotos(latest.id).catch(() => []) : [];
-  const heroImg = SET.hero_url || (latestPh[0] ? api.preview(latestPh[0]) : '');
+  // La portada usa fotos de marca (img/), nunca las de una galería: esas quedan solo en su evento
+  const heroImg = SET.hero_url || BRAND.hero;
   const [t1, ...tRest] = String(SET.hero_title || HERO_TITLE_DEFAULT).split('\n');
   const ig = (SET.instagram || '').replace('@', ''), tags = (SET.about_tags || '').split(',').map(t => t.trim()).filter(Boolean);
   const paras = (SET.about_text || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
@@ -1246,7 +1265,22 @@ async function viewHome() {
     </div>
   </div></section>
 
-  ${portfolio.length ? `<section class="h-band" id="trabajos"><div class="wrap">
+  <section class="h-band" id="detras"><div class="wrap bts">
+    <div class="bts-txt">
+      <span class="eyebrow hl">Detrás de la cámara</span>
+      <h2 class="h-title">Me meto<br>al agua</h2>
+      <p class="lead">Para que la foto salga a tu altura, entro al río con la cámara: parado en el agua, arriba de una tabla o desde la orilla. Sigo la regata de cerca y no me pierdo la llegada.</p>
+      ${mod('live') ? '<p class="lead">Y si alguien no puede ir, la transmito en vivo desde la mesa de control.</p>' : ''}
+    </div>
+    <div class="bts-pics">
+      <figure class="a"><img src="${BRAND.bts.agua}" alt="Mar fotografiando parado dentro del río" loading="lazy"><figcaption>Dentro del agua</figcaption></figure>
+      <figure class="b"><img src="${BRAND.bts.rio}" alt="Mar en el medio del río siguiendo la regata, con el puente de fondo" loading="lazy"><figcaption>Siguiendo la regata</figcaption></figure>
+      <figure class="c"><img src="${BRAND.bts.tabla}" alt="Mar fotografiando sentado sobre una tabla de SUP" loading="lazy"><figcaption>Sobre la tabla</figcaption></figure>
+      <figure class="d"><img src="${mod('live') ? BRAND.bts.vivo : BRAND.bts.inflable}" alt="${mod('live') ? 'Mar transmitiendo en vivo desde la mesa de control' : 'Mar fotografiando desde un inflable en el agua'}" loading="lazy"><figcaption>${mod('live') ? 'En vivo' : 'Desde el agua'}</figcaption></figure>
+    </div>
+  </div></section>
+
+  ${portfolio.length ? `<section class="h-band" id="trabajos" style="padding-top:24px"><div class="wrap">
     <div class="h-head"><div><span class="eyebrow hl">Trabajos</span><h2 class="h-title">Desde el agua</h2></div>
       <div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p class="lead">Fotos, videos y tomas con drone de competencias y eventos. Una selección de la temporada.</p>
       <a class="btn line" href="#/portfolio">Ver portfolio completo →</a></div></div>
@@ -1254,7 +1288,7 @@ async function viewHome() {
   </div></section>` : ''}
 
   ${mod('about') && paras.length ? `<section class="h-band" id="quien" ${portfolio.length ? 'style="padding-top:24px"' : ''}><div class="wrap h-about">
-    <div class="pic">${SET.about_photo_url ? `<img src="${esc(SET.about_photo_url)}" alt="${esc(SET.site_name || '')}" loading="lazy">` : esc((SET.site_name || 'F')[0])}</div>
+    <div class="pic"><img src="${esc(SET.about_photo_url || BRAND.retrato)}" alt="${esc(SET.site_name || '')}" loading="lazy"></div>
     <div class="txt">
       <span class="eyebrow hl">${esc(SET.about_title || 'Quién soy')}</span>
       <h2 class="h-title">${esc(SET.site_name || '')}</h2>
@@ -1673,7 +1707,7 @@ async function viewAbout() {
   const tags = (SET.about_tags || '').split(',').map(t => t.trim()).filter(Boolean);
   $('#app').innerHTML = `<div class="wrap" style="padding-block:28px 36px">
     <div class="about">
-      ${SET.about_photo_url ? `<img class="pic" src="${esc(SET.about_photo_url)}" alt="${esc(name)}">` : `<div class="pic ph">${esc(name[0])}</div>`}
+      <img class="pic" src="${esc(SET.about_photo_url || BRAND.retrato)}" alt="${esc(name)}">
       <div class="txt">
         <div class="small muted" style="font-weight:650;letter-spacing:.06em;text-transform:uppercase">${esc(SET.about_title || 'Quién soy')}</div>
         <h2 style="margin-top:6px">${esc(name)}</h2>
@@ -1783,7 +1817,7 @@ const BOT = {
       const mine = store.get('my_orders', []);
       if (mine.length) this.log.push({ who: 'b', html: 'Tus pedidos desde este dispositivo:<br>' + mine.slice(0, 3).map(o => `<a href="#/pedido/${esc(o.token)}">${esc(o.event)} · ${o.n} fotos</a>`).join('<br>') });
     }
-    const av = SET.about_photo_url || SET.logo_url;
+    const av = SET.about_photo_url || BRAND.retrato;
     root.innerHTML = `<div class="panel" role="dialog" aria-label="Ayuda">
       <div class="hd"><div class="av">${av ? `<img src="${esc(av)}" alt="">` : esc((SET.site_name || 'F')[0])}</div>
         <div><b>${esc(SET.site_name || 'Ayuda')}</b><small>Preguntas frecuentes${SET.whatsapp ? ' · WhatsApp' : ''}</small></div>
