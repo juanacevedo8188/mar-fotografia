@@ -72,6 +72,12 @@ En **Panel → Ajustes → Módulos** el fotógrafo prende o apaga cada sección
 - **Datos biométricos:** la selfie del pase se guarda como descriptor (nunca la foto) y solo con consentimiento explícito. La tabla `passes` no tiene lectura pública; el cupo se consulta con la función `pass_counts`, que devuelve solo cantidades.
 - El servidor (`create-pass`) recalcula el precio, valida que las fechas sigan disponibles y controla el cupo.
 
+### Calidad de la búsqueda (prueba con 472 fotos reales, diciembre 2026)
+
+- **Caras "basura":** nucas, perfiles, espaldas y recortes borrosos que el detector toma como caras terminan todos con casi la misma huella. En la prueba fueron 226 de 397. Se descartan las que quedan a menos de **0,40** del "centro basura" (`vendor/face-api/centro-basura.json`): en el navegador, en el procesador de fondo y en `match_faces`. En la prueba no se perdió ninguna cara real. Para limpiar las que ya están guardadas: `supabase/caras-basura.sql`.
+- **Selfies poco claras** (de costado, a contraluz, nucas) se rechazan con un mensaje para sacarla de frente.
+- **Dos niveles de resultado:** "Sos vos" (d < 0,45: en la prueba, 100 % de aciertos) y "Puede que también seas vos" (0,45 a 0,55), separados para que el cliente los revise. Los anteojos de sol hacen que se parezcan personas distintas en ese segundo nivel.
+
 ## Pendiente
 
 - Lectura automática de dorsales con OCR al subir, para no cargarlos a mano.

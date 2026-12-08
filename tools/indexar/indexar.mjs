@@ -12,6 +12,7 @@ import * as faceapi from '@vladmandic/face-api';
 import Tesseract from 'tesseract.js';
 import sharp from 'sharp';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const U = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,6 +32,9 @@ async function download(bucket, p) {
   if (!r.ok) throw new Error(`No se pudo bajar ${bucket}/${p}: ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
+// Nucas, perfiles y caras borrosas: todas quedan cerca de este "centro basura" (ver index.html, FACE.isJunk)
+const JUNK = JSON.parse(fs.readFileSync(path.join(MODEL, '..', 'centro-basura.json'), 'utf8')), JUNK_MIN = 0.40;
+const isJunk = d => { let s = 0; for (let i = 0; i < 128; i++) { const x = d[i] - JUNK[i]; s += x * x; } return Math.sqrt(s) < JUNK_MIN; };
 const vec = d => '[' + Array.from(d).map(v => v.toFixed(6)).join(',') + ']';
 
 /* ---------- imagen ---------- */
@@ -66,6 +70,7 @@ async function detectFaces(img, tiles) {
     for (const r of res) {
       const b = r.detection.box;
       if (b.width < 24) continue; // demasiado chica: descriptor poco confiable
+      if (isJunk(r.descriptor)) continue; // nuca, perfil o borrosa: no sirve para buscar
       const box = { x: (b.x + x) / cw, y: (b.y + y) / ch, w: b.width / cw, h: b.height / ch };
       const dup = found.find(f => iou(f.box, box) > .4);
       if (dup) { if (r.detection.score > dup.score) Object.assign(dup, { box, score: r.detection.score, descriptor: r.descriptor }); continue; }

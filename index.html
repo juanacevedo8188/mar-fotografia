@@ -705,7 +705,9 @@ async function makeVersions(file, wm, faceOpts, readBibs) {
 const FACE = {
   BASE: 'vendor/face-api/',
   THRESHOLD: 0.55,   // face-api recomienda 0.6; 0.55 = más estricto (menos falsos positivos)
-  _lib: null, _nets: {},
+  SURE: 0.45,        // debajo de esto es casi seguro la misma persona; entre 0,45 y 0,55 se muestra como "puede ser"
+  JUNK_MIN: 0.40,    // caras a menos de esto del "centro basura" (nucas, perfiles, borrosas) se descartan
+  _lib: null, _nets: {}, _junk: null,
   loadScript(src) {
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el reconocimiento facial')); document.head.appendChild(s); });
   },
@@ -713,6 +715,7 @@ const FACE = {
     if (!this._lib) this._lib = (async () => {
       if (!window.faceapi) await this.loadScript(this.BASE + 'face-api.js');
       await faceapi.tf.ready();
+      try { this._junk = await (await fetch(this.BASE + 'centro-basura.json')).json(); } catch { this._junk = null; }
       return faceapi;
     })().catch(e => { this._lib = null; throw e; }); // si falla, se reintenta la próxima vez
     return this._lib;
@@ -750,6 +753,7 @@ const FACE = {
       for (const r of res) {
         const b = r.detection.box;
         if (b.width < 24) continue; // demasiado chica: descriptor poco confiable
+        if (this.isJunk(r.descriptor)) continue; // nuca, perfil o borrosa: no sirve para buscar
         const box = { x: (b.x + x) / c.width, y: (b.y + y) / c.height, w: b.width / c.width, h: b.height / c.height };
         const dup = found.find(f => this.iou(f.box, box) > .4);
         if (dup) { if (r.detection.score > dup.score) Object.assign(dup, { box, score: r.detection.score, descriptor: Array.from(r.descriptor) }); continue; }
@@ -771,9 +775,13 @@ const FACE = {
       await this.nets(['ssdMobilenetv1']);
       r = await fa.detectSingleFace(c, new fa.SsdMobilenetv1Options({ minConfidence: .4 })).withFaceLandmarks().withFaceDescriptor();
     }
+    if (r && this.isJunk(r.descriptor)) throw new Error('Esa foto no sirve para reconocerte: sacala de frente, más cerca, con buena luz y sin anteojos.');
     return r ? Array.from(r.descriptor) : null;
   },
   dist(a, b) { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); },
+  /* Nucas, perfiles y caras borrosas terminan todas con casi la misma huella
+     ("centro basura"): si se guardan, una selfie poco clara las encuentra a todas. */
+  isJunk(d) { return !!this._junk && this.dist(d, this._junk) < this.JUNK_MIN; },
   vec(d) { return '[' + d.map(v => v.toFixed(6)).join(',') + ']'; }
 };
 function blobToB64(blob) {
@@ -1436,7 +1444,7 @@ function fmtPhone(n) {
   return m ? `+54 9 ${m[1]} ${m[2]}-${m[3]}` : '+' + d;
 }
 
-let galState = { q: '', tag: '', color: '', faceEvent: null, faceIds: null, faceN: 0 };
+let galState = { q: '', tag: '', color: '', faceEvent: null, faceIds: null, faceDist: new Map(), faceN: 0 };
 async function viewEvent(id, qs = '') {
   const [ev, photos] = await Promise.all([getEvent(id), getPhotos(id)]);
   if (!ev) { $('#app').innerHTML = '<div class="wrap empty">Evento no encontrado.</div>'; return; }
@@ -1472,19 +1480,22 @@ async function viewEvent(id, qs = '') {
     const q = digits(galState.q), t = galState.tag, c = galState.color, fi = galState.faceIds, many = galState.faceN > 1;
     let list = photos.filter(p => (!q || (p.bibs || []).some(b => digits(b) === q)) && (!t || p.tag === t) && (!c || (p.colors || []).includes(c)));
     if (fi) { const rank = new Map(fi.map((x, i) => [x, i])); list = list.filter(p => rank.has(p.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)); }
+    /* Dos niveles: "sos vos" (d < 0,45) y "puede ser" (0,45 a 0,55), separados en la grilla */
+    const sure = fi ? list.filter(p => (galState.faceDist.get(p.id) ?? 0) < FACE.SURE) : list, maybeN = list.length - sure.length;
     const fb = $('#faceBar');
-    fb.innerHTML = fi ? `<div class="facebar"><b>🤳 ${fi.length ? `${many ? `Con tus ${galState.faceN} selfies encontramos` : 'Te encontramos en'} ${pl(fi.length, 'foto', 'fotos')}` : `No te encontramos con ${many ? 'las selfies' : 'la selfie'}`}</b><span class="sp"></span>
-      ${fi.length ? `<button class="btn sm ok" id="fAll">Agregar todas</button>` : ''}<button class="btn sm ghost" id="fClr">Ver todas las fotos</button></div>` : '';
+    fb.innerHTML = fi ? `<div class="facebar"><b>🤳 ${sure.length ? `${many ? `Con tus ${galState.faceN} selfies encontramos` : 'Te encontramos en'} ${pl(sure.length, 'foto', 'fotos')}` : `No te encontramos con seguridad`}${maybeN ? ` <span style="font-weight:500">· ${pl(maybeN, 'otra que puede ser tuya', 'otras que pueden ser tuyas')}</span>` : ''}</b><span class="sp"></span>
+      ${sure.length ? `<button class="btn sm ok" id="fAll">Agregar ${sure.length === 1 ? 'la foto' : 'las ' + sure.length}</button>` : ''}<button class="btn sm ghost" id="fClr">Ver todas las fotos</button></div>` : '';
     if (fi) {
       $('#fClr').onclick = () => { galState.faceIds = null; draw(); };
       const fa = $('#fAll'); if (fa) fa.onclick = () => {
-        for (const pid of list.map(p => p.id)) if (!cart.ids.includes(pid) && !toggleCart(id, pid)) return;
-        toast(`${list.length} fotos en tu pedido`); draw();
+        for (const pid of sure.map(p => p.id)) if (!cart.ids.includes(pid) && !toggleCart(id, pid)) return;
+        toast(`${pl(sure.length, 'foto', 'fotos')} en tu pedido`); draw();
       };
     }
     const g = $('#gal');
     if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">${fi ? 'Probá sumando otra selfie (de frente, con buena luz y sin anteojos) o buscá por dorsal.' : `No encontramos fotos${q ? ' con el dorsal ' + esc(q) : ''}${c ? ' con tabla ' + esc(colorName(c).toLowerCase()) : ''}. Probá con otro filtro.`}</div>`; return; }
-    g.innerHTML = list.map(p => `
+    const sep = fi && maybeN ? `<div class="gal-sep" style="grid-column:1/-1;padding:10px 2px 2px"><b>${sure.length ? 'Puede que también seas vos' : 'Estas podrían ser tuyas'}</b><div class="small muted">Se parecen, pero no estamos seguros: revisalas antes de sumarlas.</div></div>` : '';
+    g.innerHTML = list.map((p, i) => `${i === sure.length && sep ? sep : ''}
       <div class="ph ${cart.ids.includes(p.id) ? 'on' : ''}" data-id="${p.id}">
         <img loading="lazy" src="${api.thumb(p)}" alt="" draggable="false">
         <button class="sel" aria-label="Seleccionar">${ICON.check}</button>
@@ -1503,7 +1514,7 @@ async function viewEvent(id, qs = '') {
   const qt = $('#qTag'); if (qt) qt.onchange = () => { galState.tag = qt.value; draw(); };
   $$('#qCol .cdot').forEach(b => b.onclick = () => { galState.color = galState.color === b.dataset.c ? '' : b.dataset.c; viewEvent(id); });
   const cx = $('#qColX'); if (cx) cx.onclick = e => { e.preventDefault(); galState.color = ''; viewEvent(id); };
-  const selfie = () => openSelfie(ev, (ids, n) => { galState.faceIds = ids; galState.faceN = n; draw(); window.scrollTo({ top: $('#faceBar').offsetTop - 70, behavior: 'smooth' }); });
+  const selfie = () => openSelfie(ev, (ranked, n) => { galState.faceIds = ranked.map(x => x[0]); galState.faceDist = new Map(ranked); galState.faceN = n; draw(); window.scrollTo({ top: $('#faceBar').offsetTop - 70, behavior: 'smooth' }); });
   if ($('#selfieBtn')) $('#selfieBtn').onclick = selfie;
   draw(); updateCartUI();
   if (params.get('selfie') === '1' && mod('selfie')) { history.replaceState(null, '', '#/evento/' + id); selfie(); }
@@ -1563,8 +1574,8 @@ function openSelfie(ev, onResult) {
     try {
       const best = new Map();
       for (const s of shots) for (const r of await api.matchFaces(ev.id, s.desc)) if (!best.has(r.photo_id) || best.get(r.photo_id) > r.distance) best.set(r.photo_id, r.distance);
-      const ids = [...best].sort((a, b) => a[1] - b[1]).map(([pid]) => pid), n = shots.length;
-      close(); onResult(ids, n);
+      const ranked = [...best].sort((a, b) => a[1] - b[1]), n = shots.length; // [[foto, distancia]]
+      close(); onResult(ranked, n);
     } catch (e) { console.error(e); msg(e.message, true); busy(false); }
   };
   draw();
