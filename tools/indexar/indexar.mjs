@@ -41,7 +41,8 @@ async function decode(buf) {
 }
 function fit(img, maxSide) { // achica sin agrandar, como toCanvas() del navegador
   const [h, w] = img.shape, s = Math.min(1, maxSide / Math.max(w, h));
-  return s === 1 ? img.clone() : tf.image.resizeBilinear(img, [Math.round(h * s), Math.round(w * s)]).round().toInt();
+  // tf.tidy libera los intermedios (resize y round): sin esto se pierden ~50–90 MB por foto
+  return tf.tidy(() => s === 1 ? img.clone() : tf.image.resizeBilinear(img, [Math.round(h * s), Math.round(w * s)]).round().toInt());
 }
 
 /* ---------- caras: igual que FACE.detectAll() ---------- */
@@ -59,7 +60,7 @@ async function detectFaces(img, tiles) {
   }
   const found = [];
   for (const [x, y, w, h] of regions) {
-    const input = tf.slice(c, [y, x, 0], [h, w, 3]).toFloat();
+    const input = tf.tidy(() => tf.slice(c, [y, x, 0], [h, w, 3]).toFloat()); // sin tidy, el recorte intermedio quedaba en memoria
     const res = await faceapi.detectAllFaces(input, opt).withFaceLandmarks().withFaceDescriptors();
     input.dispose();
     for (const r of res) {
