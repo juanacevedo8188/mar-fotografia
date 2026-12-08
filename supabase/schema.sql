@@ -133,7 +133,8 @@ create or replace function public.match_faces(
 language sql stable security definer set search_path = public, extensions as $$
   select f.photo_id, min(f.embedding <-> p_query) as distance
   from faces f
-  join events e on e.id = f.event_id and e.published
+  -- el público busca solo en eventos visibles; el fotógrafo (admin) también en ocultos, para probar
+  join events e on e.id = f.event_id and (e.published or public.is_admin())
   where f.event_id = p_event
     and f.embedding <-> p_query < least(coalesce(p_threshold, 0.55), 0.6)
   group by f.photo_id

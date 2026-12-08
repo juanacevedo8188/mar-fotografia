@@ -1448,6 +1448,7 @@ async function viewEvent(id, qs = '') {
   const colors = BOARD_COLORS.filter(([k]) => photos.some(p => (p.colors || []).includes(k)));
   $('#app').innerHTML = `
   <div class="wrap">
+    ${ev.published === false ? '<div class="facebar" style="margin-top:14px;background:var(--warnbg);border-color:#f1d48a;color:var(--warn)"><b>🙈 Evento oculto:</b> solo vos lo ves porque iniciaste sesión. Podés probar la búsqueda por selfie y dorsal antes de mostrarlo.</div>' : ''}
     <div class="ev-head">
       <a href="#/" class="small">← Todos los eventos</a>
       <h1 style="margin-top:8px">${esc(ev.title)}</h1>
